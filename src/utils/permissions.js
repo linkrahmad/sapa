@@ -1,0 +1,133 @@
+import { JENIS_GURU_OPTIONS, SUBJECT_OPTIONS, SESSION_TIMEOUT_SECONDS, FORCE_LOGOUT_PREFIX } from "../lib/config.js";
+import { state } from "../state/store.js";
+
+export function isAdminUser(profile) {
+  if (!profile) return false;
+  const role = String(profile.role || "").toLowerCase();
+  const email = String(profile.email || "").toLowerCase();
+  return role === "admin" || role === "administrator" || email === "sd40bna@gmail.com";
+}
+
+export function getAllowedClasses() {
+  const all = state.data.classes.map((c) => c.nama_kelas).filter(Boolean);
+  const prof = state.session?.profile;
+  if (!prof || isAdminUser(prof)) return all;
+  const rawAmpuhan = String(prof.kelas_ampuhan || "").trim();
+  if (!rawAmpuhan || rawAmpuhan.toLowerCase() === "semua kelas") return all;
+  const allowed = rawAmpuhan.split(",").map((s) => s.trim()).filter(Boolean);
+  return all.filter((c) => allowed.includes(c));
+}
+
+export function getMasterSubjectNames() {
+  if (Array.isArray(state.data.subjects) && state.data.subjects.length > 0) {
+    const list = state.data.subjects
+      .map((s) => String(s.nama_mapel || "").trim().toUpperCase())
+      .filter(Boolean);
+    const uniqueList = Array.from(new Set(list));
+    if (!uniqueList.includes("LAINNYA (ISI MANUAL)")) {
+      uniqueList.push("LAINNYA (ISI MANUAL)");
+    }
+    return uniqueList;
+  }
+  return SUBJECT_OPTIONS;
+}
+
+export function getTeacherRoleChoices() {
+  const base = [...JENIS_GURU_OPTIONS];
+  if (Array.isArray(state.data.subjects) && state.data.subjects.length > 0) {
+    state.data.subjects.forEach((s) => {
+      const nm = String(s.nama_mapel || "").trim().toUpperCase();
+      if (!nm) return;
+      const roleLabel = nm.startsWith("GURU ") ? nm : `GURU ${nm}`;
+      if (!base.includes(roleLabel)) {
+        const otherIdx = base.indexOf("GURU MAPEL LAINNYA");
+        if (otherIdx >= 0) base.splice(otherIdx, 0, roleLabel);
+        else base.push(roleLabel);
+      }
+    });
+  }
+  return Array.from(new Set(base));
+}
+
+export function getAllowedSubjects() {
+  const masterList = getMasterSubjectNames();
+  const prof = state.session?.profile;
+  if (!prof || isAdminUser(prof)) return masterList;
+
+  // Jika akun guru memiliki penugasan mapel_ampuhan eksplisit (mis. Guru Kelas memilih beberapa mapel)
+  if (Array.isArray(prof.mapel_ampuhan) && prof.mapel_ampuhan.length > 0) {
+    const explicit = prof.mapel_ampuhan.map((m) => String(m).trim().toUpperCase()).filter(Boolean);
+    return Array.from(new Set([...explicit, "LAINNYA (ISI MANUAL)"]));
+  }
+  if (typeof prof.mapel_ampuhan === "string" && prof.mapel_ampuhan.trim()) {
+    const explicit = prof.mapel_ampuhan.split(",").map((m) => m.trim().toUpperCase()).filter(Boolean);
+    if (explicit.length > 0) return Array.from(new Set([...explicit, "LAINNYA (ISI MANUAL)"]));
+  }
+
+  const jg = String(prof.jenis_guru || "").toUpperCase().trim();
+  if (!jg || jg === "GURU KELAS" || jg === "GURU MAPEL LAINNYA") {
+    return masterList;
+  }
+  if (jg.includes("PAI")) {
+    const matched = masterList.filter((m) => m.includes("AGAMA ISLAM") || m === "PAI");
+    return [...(matched.length ? matched : ["PENDIDIKAN AGAMA ISLAM"]), "LAINNYA (ISI MANUAL)"];
+  }
+  const strippedRole = jg.replace(/^GURU\s+/, "").trim();
+  const matchedDynamic = masterList.filter(
+    (m) => m !== "LAINNYA (ISI MANUAL)" && (m === strippedRole || m.includes(strippedRole) || strippedRole.includes(m))
+  );
+  if (matchedDynamic.length > 0) {
+    return Array.from(new Set([...matchedDynamic, "LAINNYA (ISI MANUAL)"]));
+  }
+  return masterList;
+}
+
+export function getAllowedAssessmentsForStaff() {
+  const prof = state.session?.profile;
+  if (!prof || isAdminUser(prof)) return state.data.assessments;
+  const allowedClasses = getAllowedClasses();
+  const allowedSubjects = getAllowedSubjects().filter((s) => s !== "LAINNYA (ISI MANUAL)");
+  const jg = String(prof.jenis_guru || "").toUpperCase().trim();
+  const filterBySubject = jg && jg !== "GURU KELAS" && jg !== "GURU MAPEL LAINNYA";
+
+  return state.data.assessments.filter((a) => {
+    if (a.created_by && String(a.created_by) === String(prof.id)) return true;
+    const target = String(a.kelas_target || "Semua Kelas").trim();
+    const classOk =
+      target.toLowerCase() === "semua kelas" ||
+      target.split(",").map((s) => s.trim()).some((t) => allowedClasses.includes(t));
+    if (!classOk) return false;
+    if (filterBySubject) {
+      const mapel = String(a.mata_pelajaran || "").trim().toUpperCase();
+      return allowedSubjects.some((m) => mapel === m || mapel.includes(m) || m.includes(mapel));
+    }
+    return true;
+  });
+}
+
+export function getStudentDeviceConnectionStatus(stu) {
+  const sid = String(stu?.active_session_id || "").trim();
+  const devInfo = String(stu?.active_device_info || "").trim();
+  const isForceLoggedOut = devInfo.startsWith(FORCE_LOGOUT_PREFIX);
+  const hasDeviceLock = Boolean(sid && !isForceLoggedOut);
+
+  let isOnline = false;
+  if (hasDeviceLock) {
+    if (stu?.last_active_at) {
+      const diffSec = (Date.now() - new Date(stu.last_active_at).getTime()) / 1000;
+      isOnline = diffSec <= SESSION_TIMEOUT_SECONDS * 2.5;
+    } else {
+      isOnline = true;
+    }
+  }
+
+  const cleanDeviceInfo = isForceLoggedOut
+    ? "Sesi Direset Pengawas"
+    : devInfo || (hasDeviceLock ? "Perangkat Terhubung" : "Perangkat Bebas");
+
+  return {
+    isOnline,
+    hasDeviceLock,
+    deviceInfo: cleanDeviceInfo
+  };
+}
