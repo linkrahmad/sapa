@@ -1,8 +1,8 @@
 // Konfigurasi Supabase, Identitas Sekolah Default, dan Konstanta SAPA
 export const IS_PREVIEW = false;
 
-export const SUPABASE_URL = "https://zjgvnxslmiicvcclwsif.supabase.co";
-export const SUPABASE_ANON_KEY = "sb_publishable_Gxkvlu2McfKJc8EDTqGLng_HEKwtCgk";
+export const SUPABASE_URL = "https://cqdotwuztsidmpubtyik.supabase.co";
+export const SUPABASE_ANON_KEY = "sb_publishable_T5hn_QtLKylgEOgW-8P43w_HAG30E16";
 
 export const DEFAULT_SCHOOL_IDENTITY = {
   govLine1: "PEMERINTAH KOTA BANDA ACEH",
