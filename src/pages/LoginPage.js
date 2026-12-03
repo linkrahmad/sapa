@@ -82,7 +82,7 @@ export function renderLoginPage() {
           </div>
 
           <div class="relative z-10 pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span class="font-semibold text-amber-300">© 2026 SAPA — Rahmad, S.Pd. — SDN 40 Banda Aceh</span>
+            <span class="font-semibold text-amber-300">© 2026 SAPA — Rahmad, S.Pd.</span>
             <span class="text-blue-300/80">Kurikulum Merdeka</span>
           </div>
         </div>
