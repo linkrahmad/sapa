@@ -58,10 +58,10 @@ export function renderLoginPage() {
 
             <div class="text-center lg:text-left space-y-1.5">
               <h2 class="text-lg sm:text-xl font-bold text-white leading-snug">
-                Platform Evaluasi Digital, Absensi &amp; Leger Akademik Terpadu
+                Kelola Pembelajaran, Optimalkan Asesmen, Pantau Capaian.
               </h2>
               <p class="text-xs sm:text-sm text-blue-200/90 leading-relaxed">
-                Asesmen berbasis komputer dengan Mode Fokus Layar Penuh, pengawasan otomatis, administrasi guru, dan rekapitulasi ketuntasan KKTP real-time.
+                Platform digital terpadu untuk administrasi sekolah, pengelolaan pembelajaran, asesmen berbasis komputer, serta pemantauan hasil belajar dan ketuntasan KKTP secara real-time.
               </p>
             </div>
 
@@ -82,7 +82,7 @@ export function renderLoginPage() {
           </div>
 
           <div class="relative z-10 pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span class="font-semibold text-amber-300">${escapeHtml(COPYRIGHT_TEXT)}</span>
+            <span class="font-semibold text-amber-300">© 2026 SAPA — Rahmad, S.Pd. — SDN 40 Banda Aceh</span>
             <span class="text-blue-300/80">Kurikulum Merdeka</span>
           </div>
         </div>
