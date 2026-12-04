@@ -1,0 +1,246 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media screen {
+  body.sapa-fullpage-active > *:not(#sapa-root):not(#sapa-print-area):not(#sapa-toast-container) {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  #sapa-root {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background-color: #f1f5f9;
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    line-height: 1.5;
+  }
+
+  #sapa-print-area {
+    display: none;
+  }
+}
+
+.sapa-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 1rem;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+}
+
+.sapa-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.sapa-table thead tr {
+  background-color: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.sapa-table th {
+  padding: 0.875rem 1rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #475569;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.sapa-table td {
+  padding: 0.9rem 1rem;
+  color: #1e293b;
+  vertical-align: middle;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.sapa-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.sapa-table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+.sapa-tabular {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sapa-badge-nowrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  line-height: 1.25;
+  flex-shrink: 0;
+}
+
+/* Rich text editor (lembar kerja soal) */
+.sapa-rte-editor {
+  min-height: 120px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 0.75rem 1rem;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-top: none;
+  border-bottom-left-radius: 0.75rem;
+  border-bottom-right-radius: 0.75rem;
+  outline: none;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: #0f172a;
+}
+
+.sapa-rte-editor:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+
+.sapa-rte-editor ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+}
+
+.sapa-rte-editor ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+}
+
+body.sapa-focus-exam-active #sapa-root {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+body.sapa-focus-exam-active input[type="text"],
+body.sapa-focus-exam-active textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.doc-paper-sheet {
+  background: #ffffff;
+  color: #0f172a;
+  font-family: "Times New Roman", Times, serif !important;
+  margin: 0 auto 24px auto;
+  padding: 14mm 16mm;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35);
+  border: 1px solid #cbd5e1;
+  line-height: 1.42;
+  position: relative;
+  box-sizing: border-box;
+}
+
+.doc-paper-sheet * {
+  font-family: "Times New Roman", Times, serif !important;
+}
+
+.doc-paper-sheet.a4-portrait { width: 210mm; min-height: 297mm; }
+.doc-paper-sheet.a4-landscape { width: 297mm; min-height: 210mm; }
+.doc-paper-sheet.f4-portrait { width: 215mm; min-height: 330mm; }
+.doc-paper-sheet.f4-landscape { width: 330mm; min-height: 215mm; }
+
+.doc-page-break {
+  page-break-after: always;
+  break-after: page;
+}
+
+.doc-page-break:last-child {
+  page-break-after: auto;
+  break-after: auto;
+}
+
+.doc-signature-block,
+.doc-question-item {
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+@media print {
+  @page {
+    margin: 10mm 12mm;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    min-height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.sapa-fullpage-active > *:not(#sapa-print-area),
+  #sapa-root,
+  #sapa-toast-container {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
+  #sapa-print-area {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  #sapa-print-area .doc-paper-sheet {
+    display: block !important;
+    visibility: visible !important;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    min-height: auto !important;
+    height: auto !important;
+    background: #ffffff !important;
+  }
+
+  #sapa-print-area .doc-paper-sheet.doc-page-break {
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+
+  #sapa-print-area .doc-paper-sheet.doc-page-break:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+}
