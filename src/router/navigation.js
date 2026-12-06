@@ -14,11 +14,11 @@ export function getNavItemsForProfile(profile) {
   return [
     { id: "dashboard", group: "Utama", label: "Dashboard Utama", shortLabel: "Beranda", icon: "layout-dashboard", primaryMobile: true },
 
+    { id: "administrations", group: "Data Master & Akademik", label: "Administrasi Guru", shortLabel: "Adm. Guru", icon: "folder-kanban", primaryMobile: false },
     ...(admin ? [{ id: "classes", group: "Data Master & Akademik", label: "Data Kelas", shortLabel: "Kelas", icon: "school", primaryMobile: false }] : []),
     ...(admin ? [{ id: "subjects", group: "Data Master & Akademik", label: "Data Mata Pelajaran", shortLabel: "Mapel", icon: "book-open", primaryMobile: false }] : []),
     ...(admin ? [{ id: "teachers", group: "Data Master & Akademik", label: "Data Akun Guru", shortLabel: "Guru", icon: "user-check", primaryMobile: false }] : []),
     { id: "students", group: "Data Master & Akademik", label: "Data Murid & Kartu", shortLabel: "Murid", icon: "users", primaryMobile: false },
-    { id: "administrations", group: "Data Master & Akademik", label: "Administrasi Guru", shortLabel: "Adm. Guru", icon: "folder-kanban", primaryMobile: false },
 
     { id: "attendance", group: "Kegiatan & Asesmen", label: "Absensi Murid", shortLabel: "Absensi", icon: "calendar-check", primaryMobile: true },
     {
