@@ -133,16 +133,25 @@ function renderAssessmentPackageListPage() {
                 .map((a) => {
                   const qCount = state.data.questions.filter((q) => String(q.assessment_id) === String(a.id)).length;
                   return `
-                    <div class="rounded-2xl border border-slate-200 bg-white p-5 flex flex-col justify-between gap-4 shadow-2xs hover:shadow-md transition">
+                    <div class="rounded-2xl border ${
+                      a.is_active
+                        ? "border-emerald-300/90 border-l-4 border-l-emerald-500 ring-1 ring-emerald-500/15"
+                        : "border-slate-200 border-l-4 border-l-amber-400/80 opacity-95"
+                    } bg-white p-5 flex flex-col justify-between gap-4 shadow-2xs hover:shadow-md transition">
                       <div class="space-y-2.5">
                         <div class="flex items-start justify-between gap-2">
                           <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#0B192C] border border-blue-200/70 text-[11px] font-bold">
                             ${escapeHtml(a.mata_pelajaran)}
                           </span>
                           <button type="button" data-toggle-asm-active="${a.id}" title="Klik untuk ubah status"
-                            class="sapa-badge-nowrap px-2.5 py-1 rounded-lg text-[11px] font-bold ${
-                              a.is_active ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
-                            }">${a.is_active ? "Aktif" : "Nonaktif"}</button>
+                            class="sapa-badge-nowrap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                              a.is_active
+                                ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+                                : "bg-amber-50 text-amber-800 border-amber-200"
+                            }">
+                            <span class="w-1.5 h-1.5 rounded-full ${a.is_active ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}"></span>
+                            <span>${a.is_active ? "Aktif" : "Nonaktif"}</span>
+                          </button>
                         </div>
                         <h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(a.judul)}</h3>
                         <div class="text-xs text-slate-500 space-y-1">
@@ -210,6 +219,11 @@ function renderAssessmentDetailWorkspacePage() {
           </div>
 
           <div class="flex flex-wrap gap-2">
+            <button type="button" id="btn-distribute-100-points" title="Bagi total 100 poin secara merata ke seluruh butir soal"
+              class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-600 text-indigo-800 hover:text-white border border-indigo-200 text-xs font-bold inline-flex items-center gap-1.5 transition">
+              <i data-lucide="divide-circle" class="w-4 h-4"></i>
+              <span>Bagi Rata 100 Poin</span>
+            </button>
             <button type="button" id="btn-download-q-template" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5">
               <i data-lucide="file-down" class="w-4 h-4"></i>
               <span>Template Excel</span>
@@ -816,11 +830,63 @@ export function bindAssessmentsEvents() {
     triggerRender();
   });
 
+  // Bagi Rata 100 Poin ke seluruh butir soal pada paket aktif
+  document.getElementById("btn-distribute-100-points")?.addEventListener("click", async () => {
+    const supabaseClient = getSupabaseClient();
+    const asmId = state.filters.selectedAssessmentId;
+    if (!supabaseClient || !asmId) return;
+
+    const qs = state.data.questions
+      .filter((q) => String(q.assessment_id) === String(asmId))
+      .sort((a, b) => Number(a.urutan || 0) - Number(b.urutan || 0));
+
+    if (qs.length === 0) {
+      showToast("Belum ada butir soal untuk dibagi bobot poinnya.", "warning");
+      return;
+    }
+
+    const n = qs.length;
+    const isExactInt = 100 % n === 0;
+    const basePoin = isExactInt ? 100 / n : Math.floor((100 / n) * 100) / 100;
+    const updates = qs.map((q, idx) => {
+      const poin =
+        idx === n - 1 && !isExactInt
+          ? Math.round((100 - basePoin * (n - 1)) * 100) / 100
+          : basePoin;
+      return { id: q.id, poin };
+    });
+
+    try {
+      await Promise.all(
+        updates.map((u) => supabaseClient.from("questions").update({ poin: u.poin }).eq("id", u.id))
+      );
+      const poinMap = new Map(updates.map((u) => [String(u.id), u.poin]));
+      state.data.questions = state.data.questions.map((q) =>
+        poinMap.has(String(q.id)) ? { ...q, poin: poinMap.get(String(q.id)) } : q
+      );
+      triggerRender();
+      showToast(`Total 100 poin berhasil dibagi rata ke ${n} butir soal.`, "success");
+    } catch (err) {
+      showToast("Gagal membagi bobot poin: " + (err.message || "Kesalahan jaringan"), "error");
+    }
+  });
+
   // Template, Impor & Ekspor Excel Soal
   document.getElementById("btn-download-q-template")?.addEventListener("click", () => {
     if (!window.XLSX) return;
     const aoa = [
-      ["Tipe (PG/PGK/BS/ISIAN/JODOH)", "Stimulus Bacaan", "Pertanyaan", "Opsi A / Pernyataan BS / Kiri Jodoh", "Opsi B / Kanan Jodoh", "Opsi C", "Opsi D", "Kunci Jawaban", "Poin"],
+      [
+        "Tipe (PG/PGK/BS/ISIAN/JODOH)",
+        "Stimulus / Teks Bacaan (Opsional)",
+        "Pertanyaan",
+        "Opsi A / Pernyataan BS (||) / Kiri Jodoh (||)",
+        "Opsi B / Kanan Jodoh (||)",
+        "Opsi C",
+        "Opsi D",
+        "Kunci Jawaban",
+        "Poin"
+      ],
+      ["PG", "Bacalah teks berikut! Kota Banda Aceh dikenal sebagai Serambi Mekkah.", "Berdasarkan teks di atas, julukan Kota Banda Aceh adalah...", "Kota Pahlawan", "Serambi Mekkah", "Kota Hujan", "Kota Pelajar", "B", 2],
       ["PG", "", "Hasil dari 12 + 8 adalah...", "18", "20", "22", "24", "B", 2],
       ["PGK", "", "Pilih bilangan prima di bawah ini:", "2", "4", "5", "9", "A,C", 4],
       ["BS", "", "Perhatikan pernyataan berikut:", "Jakarta adalah ibu kota Indonesia || Gunung Kerinci berada di Pulau Jawa", "", "", "", "B || S", 2],
@@ -828,8 +894,34 @@ export function bindAssessmentsEvents() {
       ["JODOH", "", "Jodohkan provinsi dan ibu kotanya:", "Aceh || Sumatera Utara", "Banda Aceh || Medan", "", "", "OK", 4]
     ];
     const ws = window.XLSX.utils.aoa_to_sheet(aoa);
+    ws["!cols"] = [
+      { wch: 24 },
+      { wch: 38 },
+      { wch: 42 },
+      { wch: 36 },
+      { wch: 28 },
+      { wch: 18 },
+      { wch: 18 },
+      { wch: 22 },
+      { wch: 8 }
+    ];
+
+    const guideAoa = [
+      ["PETUNJUK PENGISIAN TEMPLATE BANK SOAL SAPA", ""],
+      ["Kolom", "Keterangan & Aturan Pengisian"],
+      ["Tipe", "Isi salah satu: PG (Pilihan Ganda), PGK (PG Kompleks), BS (Benar/Salah), ISIAN (Isian Singkat), JODOH (Menjodohkan)."],
+      ["Stimulus / Teks Bacaan", "Opsional. Isi teks bacaan jika soal memiliki wacana/stimulus. Soal berstimulus tidak akan diacak urutannya saat ujian."],
+      ["Pertanyaan", "Wajib diisi. Tuliskan kalimat pertanyaan dengan jelas."],
+      ["Opsi A - D", "Untuk PG/PGK: isi masing-masing opsi A, B, C, D. Untuk BS: pisahkan beberapa pernyataan dengan tanda || . Untuk JODOH: isi item kiri di Opsi A dan pasangan kanan di Opsi B, masing-masing dipisah || ."],
+      ["Kunci Jawaban", "PG: A/B/C/D | PGK: A,C | BS: B || S | ISIAN: jawaban1|jawaban2 | JODOH: OK"],
+      ["Poin", "Bobot poin soal (misal 2 atau 4). Setelah impor, Anda juga bisa menekan tombol 'Bagi Rata 100 Poin' di halaman Kelola Soal."]
+    ];
+    const wsGuide = window.XLSX.utils.aoa_to_sheet(guideAoa);
+    wsGuide["!cols"] = [{ wch: 26 }, { wch: 85 }];
+
     const wb = window.XLSX.utils.book_new();
     window.XLSX.utils.book_append_sheet(wb, ws, "Template_Soal_SAPA");
+    window.XLSX.utils.book_append_sheet(wb, wsGuide, "Petunjuk_Pengisian");
     window.XLSX.writeFile(wb, "Template_Bank_Soal_SAPA.xlsx");
   });
 
