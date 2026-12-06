@@ -2,6 +2,21 @@ import { state, triggerRender } from "../state/store.js";
 import { escapeHtml, formatIndonesianFullDate, getTodayIso } from "../utils/formatters.js";
 import { isAdminUser, getAllowedClasses, getAllowedSubjects, getAllowedAssessmentsForStaff } from "../utils/permissions.js";
 import { navigateTo } from "../router/navigation.js";
+import { getOnlineHistoryMap, sendAdminAccountControl } from "../services/authService.js";
+
+function formatShortActivityTime(isoStr) {
+  if (!isoStr) return "Belum tercatat";
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return "Belum tercatat";
+  const now = new Date();
+  const sameDay =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+  const timePart = d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+  if (sameDay) return `Hari ini, ${timePart}`;
+  return d.toLocaleDateString("id-ID", { day: "numeric", month: "short" }) + `, ${timePart}`;
+}
 
 export function renderDashboardPage() {
   const prof = state.session?.profile || {};
@@ -66,16 +81,25 @@ export function renderDashboardPage() {
           </div>
 
           <div class="flex flex-wrap items-center gap-2.5 shrink-0 sapa-stagger-2">
-            <div class="sapa-status-shimmer relative overflow-hidden px-4 py-2.5 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-xs shadow-xs">
-              <div class="text-[10px] uppercase tracking-wider text-blue-200 font-semibold">Status Sistem</div>
-              <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-white mt-0.5">
-                <span class="relative flex h-2.5 w-2.5 shrink-0">
-                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
-                </span>
-                <span>Terhubung Ke Server SAPA</span>
-              </div>
-            </div>
+            ${(() => {
+              const isConnected = state.isOnline && state.serverConnected;
+              return `
+                <div id="sapa-system-status-card" class="${
+                  isConnected
+                    ? "sapa-status-shimmer relative overflow-hidden px-4 py-2.5 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-xs shadow-xs transition-colors"
+                    : "relative overflow-hidden px-4 py-2.5 rounded-2xl bg-rose-500/25 border border-rose-300/60 backdrop-blur-xs shadow-xs transition-colors"
+                }">
+                  <div class="text-[10px] uppercase tracking-wider ${isConnected ? "text-blue-200" : "text-rose-100"} font-semibold">Status Sistem</div>
+                  <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-white mt-0.5">
+                    <span class="relative flex h-2.5 w-2.5 shrink-0">
+                      <span class="animate-ping absolute inline-flex h-full w-full rounded-full ${isConnected ? "bg-emerald-400" : "bg-rose-400"} opacity-75"></span>
+                      <span class="relative inline-flex rounded-full h-2.5 w-2.5 ${isConnected ? "bg-emerald-400" : "bg-rose-500"}"></span>
+                    </span>
+                    <span>${isConnected ? "Terhubung Ke Server SAPA" : "Tidak Terhubung Ke Server SAPA"}</span>
+                  </div>
+                </div>
+              `;
+            })()}
           </div>
         </div>
       </section>
@@ -213,6 +237,9 @@ export function renderDashboardPage() {
       ${(() => {
         if (!admin) return "";
         const currentId = String(prof.id || prof.email || "");
+        const historyMap = getOnlineHistoryMap();
+        const profileById = new Map((state.data.profiles || []).map((p) => [String(p.id), p]));
+
         const onlineMap = new Map();
         (state.onlineUsers || []).forEach((u) => {
           if (u && u.id) onlineMap.set(String(u.id), u);
@@ -241,54 +268,106 @@ export function renderDashboardPage() {
 
         return `
           <section class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 flex items-center justify-center shrink-0">
                   <i data-lucide="users" class="w-4 h-4"></i>
                 </div>
                 <div>
                   <h2 class="text-base sm:text-lg font-extrabold text-[#0B192C]">Akun yang Sedang Online</h2>
-                  <p class="text-xs text-slate-500">Daftar pengguna staf dan guru yang sedang aktif terhubung ke server SAPA.</p>
+                  <p class="text-xs text-slate-500">Pantau aktivitas online pengguna, riwayat login terakhir, serta kontrol sesi Admin.</p>
                 </div>
               </div>
-              <span class="sapa-badge-nowrap inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>${onlineList.length} Akun Online</span>
-              </span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" id="btn-open-online-history"
+                  class="sapa-badge-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-[#0B192C] text-slate-700 hover:text-white border border-slate-200/90 text-xs font-bold transition">
+                  <i data-lucide="history" class="w-3.5 h-3.5"></i>
+                  <span>Riwayat Online</span>
+                </button>
+                <span class="sapa-badge-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span>${onlineList.length} Akun Online</span>
+                </span>
+              </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
               ${onlineList
                 .map((u) => {
-                  const isMe = String(u.id) === currentId;
+                  const uid = String(u.id);
+                  const isMe = uid === currentId;
                   const initials = getInitialsText(u.nama_lengkap);
+                  const dbProfile = profileById.get(uid);
+                  const isBlocked = String(dbProfile?.status || "Aktif") === "Nonaktif";
+                  const sinceLabel = u.onlineAt
+                    ? `Online sejak ${new Date(u.onlineAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`
+                    : historyMap[uid]?.lastOnlineAt
+                    ? `Terakhir: ${formatShortActivityTime(historyMap[uid].lastOnlineAt)}`
+                    : "Aktif sekarang";
+
                   return `
                     <div class="p-3.5 rounded-2xl border ${
-                      isMe
+                      isBlocked
+                        ? "bg-rose-50/70 border-rose-200/90"
+                        : isMe
                         ? "bg-blue-50/70 border-blue-200/90 ring-1 ring-inset ring-blue-300/50"
                         : "bg-slate-50/70 border-slate-200/80"
-                    } flex items-center gap-3 transition">
-                      <div class="relative shrink-0">
-                        ${
-                          u.foto_url
-                            ? `<img src="${escapeHtml(u.foto_url)}" alt="${escapeHtml(u.nama_lengkap)}" class="w-10 h-10 rounded-xl object-cover border border-slate-200" />`
-                            : `<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1C3766] to-[#2563EB] text-white font-bold text-xs flex items-center justify-center shadow-2xs">
-                                ${escapeHtml(initials)}
-                              </div>`
-                        }
-                        <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white animate-pulse" title="Online"></span>
-                      </div>
-                      <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                          <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">${escapeHtml(u.nama_lengkap || "Pengguna")}</span>
+                    } flex flex-col justify-between gap-3 transition">
+                      <div class="flex items-start gap-3">
+                        <div class="relative shrink-0">
                           ${
-                            isMe
-                              ? `<span class="sapa-badge-nowrap px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">Anda &bull; Sedang Aktif</span>`
-                              : `<span class="sapa-badge-nowrap px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[10px] font-semibold">Online</span>`
+                            u.foto_url
+                              ? `<img src="${escapeHtml(u.foto_url)}" alt="${escapeHtml(u.nama_lengkap)}" class="w-10 h-10 rounded-xl object-cover border border-slate-200" />`
+                              : `<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1C3766] to-[#2563EB] text-white font-bold text-xs flex items-center justify-center shadow-2xs">
+                                  ${escapeHtml(initials)}
+                                </div>`
                           }
+                          <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ${
+                            isBlocked ? "bg-rose-500" : "bg-emerald-500 animate-pulse"
+                          } ring-2 ring-white" title="${isBlocked ? "Diblokir" : "Online"}"></span>
                         </div>
-                        <div class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(u.roleDisplay || "Guru")}</div>
+                        <div class="min-w-0 flex-1">
+                          <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">${escapeHtml(u.nama_lengkap || "Pengguna")}</span>
+                            ${
+                              isBlocked
+                                ? `<span class="sapa-badge-nowrap px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold">Diblokir</span>`
+                                : isMe
+                                ? `<span class="sapa-badge-nowrap px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">Anda &bull; Sedang Aktif</span>`
+                                : `<span class="sapa-badge-nowrap px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[10px] font-semibold">Aktif sekarang</span>`
+                            }
+                          </div>
+                          <div class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(u.roleDisplay || "Guru")}</div>
+                          <div class="text-[10px] text-slate-400 font-medium mt-1 flex items-center gap-1">
+                            <i data-lucide="clock" class="w-3 h-3 shrink-0"></i>
+                            <span>${escapeHtml(sinceLabel)}</span>
+                          </div>
+                        </div>
                       </div>
+                      ${
+                        !isMe
+                          ? `<div class="flex items-center justify-end gap-1.5 pt-2 border-t border-slate-200/70">
+                              <button type="button" data-admin-account-action="force_logout" data-target-id="${escapeHtml(uid)}" data-target-name="${escapeHtml(u.nama_lengkap || "Pengguna")}"
+                                class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white border border-amber-200 text-[11px] font-bold inline-flex items-center gap-1 transition">
+                                <i data-lucide="log-out" class="w-3 h-3"></i>
+                                <span>Logoutkan</span>
+                              </button>
+                              ${
+                                isBlocked
+                                  ? `<button type="button" data-admin-account-action="unblock" data-target-id="${escapeHtml(uid)}" data-target-name="${escapeHtml(u.nama_lengkap || "Pengguna")}"
+                                      class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-[11px] font-bold inline-flex items-center gap-1 transition">
+                                      <i data-lucide="unlock" class="w-3 h-3"></i>
+                                      <span>Buka Blokir</span>
+                                    </button>`
+                                  : `<button type="button" data-admin-account-action="block" data-target-id="${escapeHtml(uid)}" data-target-name="${escapeHtml(u.nama_lengkap || "Pengguna")}"
+                                      class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-[11px] font-bold inline-flex items-center gap-1 transition">
+                                      <i data-lucide="ban" class="w-3 h-3"></i>
+                                      <span>Blokir</span>
+                                    </button>`
+                              }
+                            </div>`
+                          : ""
+                      }
                     </div>
                   `;
                 })
@@ -405,6 +484,170 @@ export function renderDashboardPage() {
         </div>
       </section>
     </div>
+
+    ${(() => {
+      if (!admin) return "";
+      const currentId = String(prof.id || prof.email || "");
+      const historyMap = getOnlineHistoryMap();
+      const onlineIds = new Set((state.onlineUsers || []).map((u) => String(u.id)));
+      if (currentId) onlineIds.add(currentId);
+
+      const historyModalHtml = state.modals.onlineHistoryModal?.open
+        ? (() => {
+            const allAccounts = (state.data.profiles || []).map((p) => {
+              const pid = String(p.id);
+              const hist = historyMap[pid] || {};
+              const isOnlineNow = onlineIds.has(pid);
+              const isBlocked = String(p.status || "Aktif") === "Nonaktif";
+              const roleText = isAdminUser(p) ? "Administrator Sekolah" : String(p.jenis_guru || "Guru").trim();
+              return {
+                id: pid,
+                nama: p.nama_lengkap || hist.nama_lengkap || "Pengguna",
+                roleText,
+                isOnlineNow,
+                isBlocked,
+                isMe: pid === currentId,
+                lastOnlineAt: isOnlineNow ? new Date().toISOString() : hist.lastOnlineAt || ""
+              };
+            });
+
+            allAccounts.sort((a, b) => {
+              if (a.isMe !== b.isMe) return a.isMe ? -1 : 1;
+              if (a.isOnlineNow !== b.isOnlineNow) return a.isOnlineNow ? -1 : 1;
+              if (a.isBlocked !== b.isBlocked) return a.isBlocked ? 1 : -1;
+              return String(b.lastOnlineAt || "").localeCompare(String(a.lastOnlineAt || ""));
+            });
+
+            return `
+              <div id="modal-online-history-backdrop" class="fixed inset-0 z-[100000] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+                  <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-9 h-9 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center">
+                        <i data-lucide="history" class="w-4 h-4"></i>
+                      </div>
+                      <div>
+                        <h3 class="text-sm sm:text-base font-extrabold text-[#0B192C]">Riwayat Aktivitas &amp; Status Online Akun</h3>
+                        <p class="text-[11px] text-slate-500">Pantau waktu online terakhir setiap akun staf/guru serta kelola aksesnya.</p>
+                      </div>
+                    </div>
+                    <button type="button" id="btn-close-online-history" class="min-w-[36px] min-h-[36px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+                      <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+
+                  <div class="p-4 sm:p-5 overflow-y-auto space-y-2.5">
+                    ${
+                      allAccounts.length === 0
+                        ? `<div class="py-8 text-center text-xs text-slate-400">Belum ada data akun terdaftar.</div>`
+                        : allAccounts
+                            .map(
+                              (acc) => `
+                            <div class="p-3 rounded-2xl border border-slate-200/90 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                  <span class="text-xs sm:text-sm font-bold text-slate-900">${escapeHtml(acc.nama)}</span>
+                                  ${
+                                    acc.isBlocked
+                                      ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold">Diblokir</span>`
+                                      : acc.isOnlineNow
+                                      ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">Online</span>`
+                                      : `<span class="px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-600 text-[10px] font-semibold">Offline</span>`
+                                  }
+                                  ${acc.isMe ? `<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold">Akun Anda</span>` : ""}
+                                </div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(acc.roleText)}</div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">
+                                  ${
+                                    acc.isOnlineNow
+                                      ? "Aktif sekarang"
+                                      : `Terakhir online: ${escapeHtml(formatShortActivityTime(acc.lastOnlineAt))}`
+                                  }
+                                </div>
+                              </div>
+                              ${
+                                !acc.isMe
+                                  ? `<div class="flex items-center gap-1.5 shrink-0">
+                                      ${
+                                        acc.isOnlineNow
+                                          ? `<button type="button" data-admin-account-action="force_logout" data-target-id="${escapeHtml(acc.id)}" data-target-name="${escapeHtml(acc.nama)}"
+                                              class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white border border-amber-200 text-[11px] font-bold transition">
+                                              Logoutkan
+                                            </button>`
+                                          : ""
+                                      }
+                                      ${
+                                        acc.isBlocked
+                                          ? `<button type="button" data-admin-account-action="unblock" data-target-id="${escapeHtml(acc.id)}" data-target-name="${escapeHtml(acc.nama)}"
+                                              class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-[11px] font-bold transition">
+                                              Buka Blokir
+                                            </button>`
+                                          : `<button type="button" data-admin-account-action="block" data-target-id="${escapeHtml(acc.id)}" data-target-name="${escapeHtml(acc.nama)}"
+                                              class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-[11px] font-bold transition">
+                                              Blokir
+                                            </button>`
+                                      }
+                                    </div>`
+                                  : ""
+                              }
+                            </div>
+                          `
+                            )
+                            .join("")
+                    }
+                  </div>
+                </div>
+              </div>
+            `;
+          })()
+        : "";
+
+      const confirmModal = state.modals.adminAccountConfirm;
+      const confirmModalHtml = confirmModal?.open
+        ? (() => {
+            const isBlock = confirmModal.action === "block";
+            return `
+              <div class="fixed inset-0 z-[100001] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-5 sm:p-6 space-y-4">
+                  <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-2xl ${
+                      isBlock ? "bg-rose-100 text-rose-600" : "bg-amber-100 text-amber-600"
+                    } flex items-center justify-center shrink-0">
+                      <i data-lucide="${isBlock ? "ban" : "log-out"}" class="w-5 h-5"></i>
+                    </div>
+                    <div class="space-y-1">
+                      <h3 class="text-base font-extrabold text-slate-900">
+                        ${isBlock ? "Blokir Akun Pengguna?" : "Logoutkan Akun Secara Paksa?"}
+                      </h3>
+                      <p class="text-xs text-slate-600 leading-relaxed">
+                        ${
+                          isBlock
+                            ? `Akun <strong>${escapeHtml(confirmModal.targetName)}</strong> akan langsung dikeluarkan dari sesi aktif dan diblokir hingga Admin membuka blokirnya.`
+                            : `Sesi login aktif milik <strong>${escapeHtml(confirmModal.targetName)}</strong> akan langsung dihentikan dan statusnya berubah menjadi Offline.`
+                        }
+                      </p>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" id="btn-cancel-admin-account-confirm"
+                      class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                      Batal
+                    </button>
+                    <button type="button" id="btn-confirm-admin-account-action"
+                      class="px-4 py-2 rounded-xl ${
+                        isBlock ? "bg-rose-600 hover:bg-rose-700" : "bg-amber-600 hover:bg-amber-700"
+                      } text-white text-xs font-bold transition">
+                      ${isBlock ? "Ya, Blokir Akun" : "Ya, Logoutkan"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          })()
+        : "";
+
+      return historyModalHtml + confirmModalHtml;
+    })()}
   `;
 }
 
@@ -420,5 +663,56 @@ export function bindDashboardEvents() {
       navigateTo("assessments");
       triggerRender();
     });
+  });
+
+  document.getElementById("btn-open-online-history")?.addEventListener("click", () => {
+    state.modals.onlineHistoryModal = { open: true };
+    triggerRender();
+  });
+
+  document.getElementById("btn-close-online-history")?.addEventListener("click", () => {
+    state.modals.onlineHistoryModal = { open: false };
+    triggerRender();
+  });
+
+  document.getElementById("modal-online-history-backdrop")?.addEventListener("click", (e) => {
+    if (e.target.id === "modal-online-history-backdrop") {
+      state.modals.onlineHistoryModal = { open: false };
+      triggerRender();
+    }
+  });
+
+  document.querySelectorAll("[data-admin-account-action]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const action = btn.getAttribute("data-admin-account-action");
+      const targetId = btn.getAttribute("data-target-id");
+      const targetName = btn.getAttribute("data-target-name") || "Pengguna";
+      if (!targetId || !action) return;
+
+      if (action === "unblock") {
+        await sendAdminAccountControl(targetId, "unblock");
+        return;
+      }
+
+      state.modals.adminAccountConfirm = {
+        open: true,
+        action,
+        targetId,
+        targetName
+      };
+      triggerRender();
+    });
+  });
+
+  document.getElementById("btn-cancel-admin-account-confirm")?.addEventListener("click", () => {
+    state.modals.adminAccountConfirm = { open: false, action: "", targetId: "", targetName: "" };
+    triggerRender();
+  });
+
+  document.getElementById("btn-confirm-admin-account-action")?.addEventListener("click", async () => {
+    const cm = state.modals.adminAccountConfirm;
+    if (!cm?.open || !cm.targetId) return;
+    state.modals.adminAccountConfirm = { open: false, action: "", targetId: "", targetName: "" };
+    await sendAdminAccountControl(cm.targetId, cm.action);
   });
 }
