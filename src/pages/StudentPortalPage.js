@@ -1,7 +1,7 @@
 import { MAX_EXAM_VIOLATIONS } from "../lib/config.js";
 import { getSupabaseClient } from "../lib/supabase.js";
 import { state, triggerRender } from "../state/store.js";
-import { escapeHtml, formatDurationClock, formatQuestionTypeBadge, renderSapaLogoBadge, showToast } from "../utils/formatters.js";
+import { escapeHtml, formatDurationClock, formatQuestionTypeBadge, getProfileInitials, renderSapaLogoBadge, showToast } from "../utils/formatters.js";
 import { computeAssessmentScore, parseStructuredOptions } from "../utils/scoring.js";
 import { fetchAllData } from "../services/dataService.js";
 import { logoutSession } from "../services/authService.js";
@@ -14,6 +14,11 @@ let examFullscreenHandler = null;
 let examContextMenuHandler = null;
 let examCopyPasteHandler = null;
 let isSubmittingExam = false;
+
+let portalTimerIntervalId = null;
+let portalKeydownHandler = null;
+let portalFullscreenHandler = null;
+const autoSubmittedPortalSessions = new Set();
 
 function getExamStartStorageKey(studentId, assessmentId) {
   return `sapa_exam_start_${studentId}_${assessmentId}`;
@@ -78,6 +83,106 @@ async function exitExamFullscreenSafe() {
       await document.exitFullscreen();
     }
   } catch (_) {}
+}
+
+export function stopPortalTimersAndGuards() {
+  if (portalTimerIntervalId) { clearInterval(portalTimerIntervalId); portalTimerIntervalId = null; }
+  if (portalKeydownHandler) { document.removeEventListener("keydown", portalKeydownHandler, true); portalKeydownHandler = null; }
+  if (portalFullscreenHandler) { document.removeEventListener("fullscreenchange", portalFullscreenHandler); portalFullscreenHandler = null; }
+}
+
+async function autoSubmitExpiredPortalSession(assessmentId, sessionId) {
+  const key = `${assessmentId}_${sessionId}`;
+  if (autoSubmittedPortalSessions.has(key)) return;
+  autoSubmittedPortalSessions.add(key);
+
+  const student = state.session?.student;
+  const supabaseClient = getSupabaseClient();
+  const asm = state.data.assessments.find((a) => String(a.id) === String(assessmentId));
+  const ses = state.data.exam_sessions.find((s) => String(s.id) === String(sessionId));
+  if (!student || !asm || !ses || ses.status === "selesai") return;
+
+  let savedAnswers = {};
+  try {
+    savedAnswers = typeof ses.jawaban_json === "string" ? JSON.parse(ses.jawaban_json) : ses.jawaban_json || {};
+  } catch (_) {}
+  savedAnswers = { ...savedAnswers, ...loadExamAnswersLocally(student.id, asm.id) };
+
+  let qList = state.data.questions.filter((q) => String(q.assessment_id) === String(asm.id));
+  const hasKeysInClient = qList.some((q) => q.kunci_jawaban !== undefined);
+  if (!hasKeysInClient && supabaseClient) {
+    try {
+      const { data: qWithKeys } = await supabaseClient.from("questions").select("*").eq("assessment_id", asm.id);
+      if (Array.isArray(qWithKeys) && qWithKeys.length > 0) qList = qWithKeys;
+    } catch (_) {}
+  }
+
+  const totalScore = computeAssessmentScore(qList, savedAnswers);
+  if (supabaseClient) {
+    await supabaseClient
+      .from("exam_sessions")
+      .update({ status: "selesai", jawaban_json: savedAnswers, skor: Math.round(totalScore) })
+      .eq("id", ses.id);
+  }
+  clearExamStartStorage(student.id, asm.id);
+  state._postExamThanksModal = {
+    open: true,
+    title: asm.judul || "Asesmen",
+    mapel: asm.mata_pelajaran || "",
+    isAutoTimeout: true
+  };
+  await fetchAllData(false);
+  triggerRender();
+}
+
+function startPortalTimersAndFullscreenGuard() {
+  stopPortalTimersAndGuards();
+
+  const tickPortalTimers = () => {
+    if (state._activeExam || state.session?.role !== "student") return;
+    document.querySelectorAll("[data-portal-timer-asm]").forEach((el) => {
+      const endMs = Number(el.getAttribute("data-end-ms") || 0);
+      const asmId = el.getAttribute("data-portal-timer-asm");
+      const sesId = el.getAttribute("data-ses-id");
+      if (!endMs) return;
+      const rem = Math.max(0, Math.floor((endMs - Date.now()) / 1000));
+      el.textContent = `Sisa Waktu: ${formatDurationClock(rem)}`;
+      if (rem <= 0 && asmId && sesId) {
+        autoSubmitExpiredPortalSession(asmId, sesId);
+      }
+    });
+  };
+
+  tickPortalTimers();
+  portalTimerIntervalId = setInterval(tickPortalTimers, 1000);
+
+  // Kunci tombol Esc/F11 & shortcut browser di Portal Awal TANPA menghitung pelanggaran ujian
+  portalKeydownHandler = (e) => {
+    if (state._activeExam || state.session?.role !== "student") return;
+    const key = String(e.key || "").toLowerCase();
+    const isEsc = key === "escape" || key === "esc" || e.keyCode === 27;
+    const isF11 = key === "f11" || e.keyCode === 122;
+    const isF5 = key === "f5" || e.keyCode === 116;
+    const isF12 = key === "f12" || e.keyCode === 123;
+    const isCtrlOrMeta = Boolean(e.ctrlKey || e.metaKey);
+    const isBlocked = isEsc || isF11 || isF5 || isF12 || (isCtrlOrMeta && ["r", "w", "t", "u"].includes(key));
+    if (isBlocked) {
+      e.preventDefault();
+      e.stopPropagation();
+      enterExamFullscreenSafe();
+    }
+  };
+
+  portalFullscreenHandler = () => {
+    if (state._activeExam || state.session?.role !== "student") return;
+    const reminder = document.getElementById("portal-fullscreen-reminder");
+    if (reminder) {
+      reminder.classList.toggle("hidden", Boolean(document.fullscreenElement));
+    }
+  };
+
+  document.addEventListener("keydown", portalKeydownHandler, true);
+  document.addEventListener("fullscreenchange", portalFullscreenHandler);
 }
 
 export function stopExamTimersAndListeners() {
@@ -411,6 +516,7 @@ function orderAndShuffleQuestionsForExam(rawQuestions) {
     return;
   }
 
+  stopPortalTimersAndGuards();
   document.body.classList.add("sapa-focus-exam-active");
   await enterExamFullscreenSafe();
   startExamTimersAndListeners();
@@ -424,6 +530,10 @@ export function renderStudentPortalPage() {
 
   const stu = state.session?.student || {};
   const schoolName = state.settings.school?.schoolName || "SD NEGERI 40 BANDA ACEH";
+  const kelasClean = String(stu.kelas || "").replace(/^kelas\s+/i, "").trim();
+  const jkLabel = String(stu.jenis_kelamin || "L").toUpperCase() === "P" ? "Perempuan" : "Laki-laki";
+  const initials = getProfileInitials(stu.nama_lengkap);
+
   const myAssessments = state.data.assessments.filter((a) => {
     if (!a.is_active) return false;
     const target = String(a.kelas_target || "Semua Kelas").trim();
@@ -431,33 +541,133 @@ export function renderStudentPortalPage() {
     return target.split(",").map((s) => s.trim()).includes(stu.kelas);
   });
 
+  const ongoingCount = myAssessments.filter((a) =>
+    state.data.exam_sessions.some((s) => String(s.assessment_id) === String(a.id) && String(s.student_id) === String(stu.id) && s.status === "berlangsung")
+  ).length;
+  const doneCount = myAssessments.filter((a) =>
+    state.data.exam_sessions.some((s) => String(s.assessment_id) === String(a.id) && String(s.student_id) === String(stu.id) && s.status === "selesai")
+  ).length;
+  const isFullscreenNow = typeof document !== "undefined" ? Boolean(document.fullscreenElement) : true;
+
   return `
-    <div class="min-h-screen bg-slate-100 p-4 sm:p-6">
-      <div class="max-w-4xl mx-auto space-y-5">
-        <header class="bg-[#0B192C] text-white rounded-3xl p-5 sm:p-6 shadow-md flex flex-wrap items-center justify-between gap-4">
-          <div class="flex items-center gap-3.5">
-            ${renderSapaLogoBadge("w-12 h-12")}
-            <div>
-              <div class="text-[11px] font-bold text-blue-300 uppercase tracking-wider">${escapeHtml(schoolName)}</div>
-              <h1 class="text-lg sm:text-xl font-extrabold">${escapeHtml(stu.nama_lengkap)}</h1>
-              <p class="text-xs text-blue-200">Kelas: <strong class="text-white">${escapeHtml(stu.kelas)}</strong></p>
+    <div class="min-h-screen bg-[#f6f5f0] p-4 sm:p-6 lg:p-8">
+      <div class="max-w-6xl mx-auto space-y-6 sapa-page-enter">
+        <!-- HEADER PROFIL MURID (MODERN & LENGKAP) -->
+        <header class="relative overflow-hidden rounded-3xl sapa-banner-aurora text-white p-5 sm:p-7 shadow-soft border border-blue-700/40">
+          <div class="sapa-aurora-orb sapa-aurora-orb-1 pointer-events-none"></div>
+          <div class="sapa-aurora-orb sapa-aurora-orb-2 pointer-events-none"></div>
+
+          <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div class="flex items-start sm:items-center gap-4 min-w-0">
+              <div class="relative shrink-0">
+                ${
+                  stu.foto_url
+                    ? `<img src="${escapeHtml(stu.foto_url)}" alt="${escapeHtml(stu.nama_lengkap)}" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-white/30 shadow-md" />`
+                    : `<div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-blue-400 to-indigo-600 text-white font-extrabold text-lg flex items-center justify-center border-2 border-white/30 shadow-md">
+                        ${escapeHtml(initials)}
+                      </div>`
+                }
+                <span class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-400 ring-2 ring-[#102344]" title="Portal Aktif"></span>
+              </div>
+
+              <div class="min-w-0 space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="sapa-badge-nowrap px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-blue-100">
+                    ${escapeHtml(schoolName)}
+                  </span>
+                  <span class="sapa-badge-nowrap px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-300/30 text-[10px] sm:text-[11px] font-semibold text-emerald-200 inline-flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>Portal Ujian CBT</span>
+                  </span>
+                </div>
+
+                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white truncate">
+                  ${escapeHtml(stu.nama_lengkap || "Peserta Ujian")}
+                </h1>
+
+                <div class="flex flex-wrap items-center gap-2 text-xs text-blue-100">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 font-semibold">
+                    <i data-lucide="user" class="w-3.5 h-3.5 text-blue-200"></i>
+                    <span>${escapeHtml(jkLabel)}</span>
+                  </span>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 font-semibold">
+                    <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-blue-200"></i>
+                    <span>Kelas ${escapeHtml(kelasClean || "-")}</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button type="button" id="btn-logout-student"
+                class="min-h-[42px] px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-600 text-rose-100 hover:text-white border border-rose-400/35 text-xs font-bold inline-flex items-center gap-2 transition">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                <span>Keluar Portal</span>
+              </button>
             </div>
           </div>
-          <button type="button" id="btn-logout-student" class="px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-600 text-rose-200 hover:text-white border border-rose-400/30 text-xs font-bold transition">
-            Keluar Portal
-          </button>
         </header>
 
-        <section class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
-          <div>
-            <h2 class="text-base sm:text-lg font-extrabold text-[#0B192C]">Daftar Asesmen Aktif Kelas ${escapeHtml(stu.kelas)}</h2>
-            <p class="text-xs text-slate-500">Pilih asesmen yang tersedia untuk memulai atau melanjutkan ujian.</p>
+        <!-- BANNER PENGINGAT LAYAR PENUH HALUS (TANPA PELANGGARAN) -->
+        <div id="portal-fullscreen-reminder" class="${isFullscreenNow ? "hidden" : ""} rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 text-xs text-amber-900">
+            <i data-lucide="maximize" class="w-4 h-4 text-amber-600 shrink-0"></i>
+            <span>Untuk kenyamanan dan kesiapan ujian CBT, gunakan tampilan <strong>Layar Penuh (Fullscreen)</strong>.</span>
+          </div>
+          <button type="button" id="btn-portal-reenter-fullscreen"
+            class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition">
+            Aktifkan Layar Penuh
+          </button>
+        </div>
+
+        <!-- RINGKASAN STATUS & KESIAPAN UJIAN -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold text-slate-500">Asesmen Tersedia</div>
+              <div class="text-2xl font-extrabold text-[#0B192C] sapa-tabular mt-0.5">${myAssessments.length}</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center">
+              <i data-lucide="book-open-check" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold text-slate-500">Sedang Berlangsung</div>
+              <div class="text-2xl font-extrabold text-amber-600 sapa-tabular mt-0.5">${ongoingCount}</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <i data-lucide="clock" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold text-slate-500">Selesai Dikerjakan</div>
+              <div class="text-2xl font-extrabold text-emerald-600 sapa-tabular mt-0.5">${doneCount}</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+            </div>
+          </div>
+        </section>
+
+        <!-- DAFTAR ASESMEN AKTIF -->
+        <section class="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-[#0B192C]">Daftar Asesmen Aktif Kelas ${escapeHtml(kelasClean || "-")}</h2>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Pilih asesmen yang tersedia untuk memulai atau melanjutkan ujian. Pastikan membaca doa sebelum memulai.</p>
+            </div>
+            <div class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-600 inline-flex items-center gap-1.5">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+              <span>Mode CBT Terawasi</span>
+            </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             ${
               myAssessments.length === 0
-                ? `<div class="md:col-span-2 py-10 text-center text-sm text-slate-400 border border-dashed border-slate-200 rounded-2xl">Belum ada asesmen aktif untuk kelas Anda.</div>`
+                ? `<div class="md:col-span-2 lg:col-span-3 py-12 text-center text-sm text-slate-400 border border-dashed border-slate-200 rounded-2xl">Belum ada asesmen aktif untuk kelas Anda.</div>`
                 : myAssessments
                     .map((a) => {
                       const ses = state.data.exam_sessions.find(
@@ -465,21 +675,79 @@ export function renderStudentPortalPage() {
                       );
                       const status = ses?.status || "belum";
                       const qCount = state.data.questions.filter((q) => String(q.assessment_id) === String(a.id)).length;
+                      const isOngoing = status === "berlangsung";
+                      const timing = isOngoing ? resolveExamSessionTiming(stu.id, a, ses) : null;
+
+                      const statusBadge =
+                        status === "selesai"
+                          ? `<span class="sapa-badge-nowrap px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold inline-flex items-center gap-1">
+                              <i data-lucide="check-circle-2" class="w-3 h-3"></i>
+                              <span>Selesai</span>
+                            </span>`
+                          : status === "terkunci_pelanggaran"
+                          ? `<span class="sapa-badge-nowrap px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 text-[11px] font-bold">Terkunci</span>`
+                          : isOngoing
+                          ? `<span class="sapa-badge-nowrap px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-[11px] font-bold inline-flex items-center gap-1.5">
+                              <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                              <span>Sedang Berlangsung</span>
+                            </span>`
+                          : `<span class="sapa-badge-nowrap px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">Belum Dikerjakan</span>`;
+
                       return `
-                        <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50/60 flex flex-col justify-between gap-4">
-                          <div class="space-y-2">
-                            <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#0B192C] text-[11px] font-bold">${escapeHtml(a.mata_pelajaran)}</span>
-                            <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(a.judul)}</h3>
-                            <p class="text-xs text-slate-500">${qCount} Soal &bull; Durasi ${a.durasi || 60} Menit</p>
+                        <div class="p-5 rounded-2xl border ${
+                          isOngoing
+                            ? "border-amber-300 bg-amber-50/30 ring-1 ring-amber-300/40"
+                            : status === "selesai"
+                            ? "border-emerald-200 bg-emerald-50/20"
+                            : "border-slate-200/90 bg-slate-50/60"
+                        } flex flex-col justify-between gap-4 shadow-2xs hover:shadow-md transition">
+                          <div class="space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                              <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#0B192C] border border-blue-200/70 text-[11px] font-bold">
+                                ${escapeHtml(a.mata_pelajaran)}
+                              </span>
+                              ${statusBadge}
+                            </div>
+
+                            <h3 class="text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(a.judul)}</h3>
+
+                            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 font-medium">
+                              <span class="inline-flex items-center gap-1">
+                                <i data-lucide="file-question" class="w-3.5 h-3.5 text-slate-400"></i>
+                                <span>${qCount} Soal</span>
+                              </span>
+                              <span>&bull;</span>
+                              <span class="inline-flex items-center gap-1">
+                                <i data-lucide="timer" class="w-3.5 h-3.5 text-slate-400"></i>
+                                <span>Durasi ${a.durasi || 60} Menit</span>
+                              </span>
+                            </div>
+
+                            ${
+                              isOngoing && timing
+                                ? `<div class="px-3 py-2 rounded-xl bg-amber-100/80 border border-amber-300 text-amber-900 text-xs font-extrabold inline-flex items-center gap-2 w-full">
+                                    <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0"></span>
+                                    <span data-portal-timer-asm="${a.id}" data-end-ms="${timing.endMs}" data-ses-id="${ses.id}" class="sapa-tabular">
+                                      Sisa Waktu: ${formatDurationClock(timing.remainingSeconds)}
+                                    </span>
+                                  </div>`
+                                : ""
+                            }
                           </div>
+
                           ${
                             status === "selesai"
-                              ? `<div class="py-2.5 px-4 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold text-center">✓ Ujian Telah Diselesaikan</div>`
+                              ? `<div class="py-2.5 px-4 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold text-center border border-emerald-200">✓ Ujian Telah Diselesaikan</div>`
                               : status === "terkunci_pelanggaran"
-                              ? `<div class="py-2.5 px-4 rounded-xl bg-rose-100 text-rose-800 text-xs font-bold text-center">Terkunci Pengawas</div>`
-                              : `<button type="button" data-student-start-exam="${a.id}" data-is-resume="${status === "berlangsung" ? "1" : "0"}"
-                                  class="w-full py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition">
-                                  ${status === "berlangsung" ? "Lanjutkan Ujian" : "Mulai Ujian"}
+                              ? `<div class="py-2.5 px-4 rounded-xl bg-rose-100 text-rose-800 text-xs font-bold text-center border border-rose-200">Terkunci Pengawas</div>`
+                              : `<button type="button" data-student-start-exam="${a.id}" data-is-resume="${isOngoing ? "1" : "0"}"
+                                  class="w-full py-2.5 px-4 rounded-xl ${
+                                    isOngoing
+                                      ? "bg-amber-500 hover:bg-amber-600 text-white"
+                                      : "bg-[#2563EB] hover:bg-blue-700 text-white"
+                                  } text-xs font-bold inline-flex items-center justify-center gap-2 shadow-xs transition">
+                                  <i data-lucide="${isOngoing ? "play-circle" : "arrow-right-circle"}" class="w-4 h-4"></i>
+                                  <span>${isOngoing ? "Lanjutkan Ujian" : "Mulai Ujian"}</span>
                                 </button>`
                           }
                         </div>
@@ -756,7 +1024,18 @@ function renderStudentExamModals() {
 }
 
 export function bindStudentPortalEvents() {
+  if (!state._activeExam && state.session?.role === "student") {
+    startPortalTimersAndFullscreenGuard();
+  }
+
+  document.getElementById("btn-portal-reenter-fullscreen")?.addEventListener("click", async () => {
+    await enterExamFullscreenSafe();
+    const reminder = document.getElementById("portal-fullscreen-reminder");
+    if (reminder && document.fullscreenElement) reminder.classList.add("hidden");
+  });
+
   document.getElementById("btn-logout-student")?.addEventListener("click", () => {
+    stopPortalTimersAndGuards();
     stopExamTimersAndListeners();
     exitExamFullscreenSafe();
     logoutSession(false);
