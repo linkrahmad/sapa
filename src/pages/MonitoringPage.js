@@ -187,6 +187,27 @@ export function renderMonitoringModals() {
   return html;
 }
 
+async function broadcastStudentControl(supabaseClient, studentId, action, extra = {}) {
+  if (!supabaseClient || typeof supabaseClient.channel !== "function" || !studentId) return;
+  try {
+    const ch = supabaseClient.channel("sapa-student-control");
+    ch.subscribe(async (status) => {
+      if (status === "SUBSCRIBED") {
+        try {
+          await ch.send({
+            type: "broadcast",
+            event: "student-control",
+            payload: { studentId: String(studentId), action, ...extra }
+          });
+        } catch (_) {}
+        setTimeout(() => {
+          try { supabaseClient.removeChannel?.(ch); } catch (_) {}
+        }, 800);
+      }
+    });
+  } catch (_) {}
+}
+
 export function bindMonitoringEvents() {
   document.getElementById("mon-filter-class")?.addEventListener("change", (e) => {
     state.filters.monClass = e.target.value;
@@ -212,8 +233,9 @@ export function bindMonitoringEvents() {
       const stuUpdate = next ? { is_blocked: true } : { is_blocked: false, active_device_info: null, active_session_id: null };
       await supabaseClient.from("students").update(stuUpdate).eq("id", stu.id);
 
-      // Saat dibuka blokirnya, pulihkan sesi ujian yang terkunci_pelanggaran agar murid bisa lanjut tanpa kehilangan jawaban & timer
-      if (!next) {
+      if (next) {
+        await broadcastStudentControl(supabaseClient, stu.id, "block");
+      } else {
         const lockedSessions = (state.data.exam_sessions || []).filter(
           (x) => String(x.student_id) === String(stu.id) && (x.status === "terkunci_pelanggaran" || Number(x.pelanggaran_fokus || 0) >= 5)
         );
@@ -244,6 +266,7 @@ export function bindMonitoringEvents() {
     const supabaseClient = getSupabaseClient();
     if (!stu || !supabaseClient) return;
     await supabaseClient.from("students").update({ active_session_id: null, active_device_info: FORCE_LOGOUT_PREFIX + Date.now() }).eq("id", stu.id);
+    await broadcastStudentControl(supabaseClient, stu.id, "reset_session");
     state.modals.resetDeviceModal.open = false;
     await fetchAllData(false);
     showToast("Sesi login murid berhasil direset. Jawaban ujian tetap tersimpan.", "success");
@@ -269,6 +292,13 @@ export function bindMonitoringEvents() {
     const supabaseClient = getSupabaseClient();
     if (!rm.sessionId || !supabaseClient) return;
     await supabaseClient.from("exam_sessions").delete().eq("id", rm.sessionId);
+    if (rm.studentObj?.id) {
+      await supabaseClient
+        .from("students")
+        .update({ active_session_id: null, active_device_info: FORCE_LOGOUT_PREFIX + "RESET_EXAM_" + Date.now() })
+        .eq("id", rm.studentObj.id);
+      await broadcastStudentControl(supabaseClient, rm.studentObj.id, "reset_exam", { assessmentId: rm.assessmentId || "" });
+    }
     state.modals.resetExamModal.open = false;
     await fetchAllData(false);
     showToast("Ujian murid pada paket ini telah direset dari awal.", "success");
