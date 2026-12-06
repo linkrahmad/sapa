@@ -2,7 +2,7 @@ import { ADMIN_DOC_TYPES, ADMIN_DOC_STATUSES, QUESTION_IMAGES_BUCKET } from "../
 import { getSupabaseClient } from "../lib/supabase.js";
 import { state, triggerRender } from "../state/store.js";
 import { escapeHtml, showToast } from "../utils/formatters.js";
-import { isAdminUser, getAllowedClasses, getAllowedSubjects } from "../utils/permissions.js";
+import { isAdminUser, getAllowedClasses, getAllowedSubjects, getSubjectShortLabel } from "../utils/permissions.js";
 import { fetchAllData } from "../services/dataService.js";
 import { exportTeacherAdminExcel, exportTableToPdf, exportTableToDocx } from "../services/exportService.js";
 
@@ -181,7 +181,7 @@ export function renderTeacherAdminModals() {
               <label class="block text-xs font-bold text-slate-700 mb-1">Mata Pelajaran</label>
               <select id="input-admdoc-mapel" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
                 <option value="">Umum / Semua Mapel</option>
-                ${allowedSubjects.map((s) => `<option value="${escapeHtml(s)}" ${m.mapel === s ? "selected" : ""}>${escapeHtml(s)}</option>`).join("")}
+                ${allowedSubjects.map((s) => `<option value="${escapeHtml(s)}" ${m.mapel === s ? "selected" : ""}>${escapeHtml(getSubjectShortLabel(s))}</option>`).join("")}
               </select>
             </div>
             <div>
