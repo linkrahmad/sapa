@@ -4,7 +4,7 @@ import { state, triggerRender } from "../state/store.js";
 import { escapeHtml, formatDurationClock, formatQuestionTypeBadge, getProfileInitials, renderSapaLogoBadge, showToast } from "../utils/formatters.js";
 import { computeAssessmentScore, parseStructuredOptions } from "../utils/scoring.js";
 import { fetchAllData } from "../services/dataService.js";
-import { logoutSession } from "../services/authService.js";
+import { logoutSession, forceStudentLogoutToLogin } from "../services/authService.js";
 
 let examTimerIntervalId = null;
 let examVisibilityHandler = null;
@@ -305,15 +305,12 @@ function startExamTimersAndListeners() {
           await supabaseClient.from("exam_sessions").update({ status: "terkunci_pelanggaran" }).eq("id", ex.session.id);
         }
       }
+      stopPortalTimersAndGuards();
       stopExamTimersAndListeners();
-      await exitExamFullscreenSafe();
-      state._activeExam = null;
-      state._authAlertModal = {
-        open: true,
-        title: "Ujian Dikunci Otomatis",
-        message: `Anda telah melampaui batas maksimal ${MAX_EXAM_VIOLATIONS} kali pelanggaran fokus. Silakan hubungi pengawas ruangan untuk membuka blokir.`
-      };
-      triggerRender();
+      await forceStudentLogoutToLogin(
+        "Akun Diblokir Otomatis",
+        `Anda telah melampaui batas maksimal ${MAX_EXAM_VIOLATIONS} kali pelanggaran fokus. Akun Anda diblokir dan sesi diakhiri. Silakan hubungi pengawas ruangan untuk membuka blokir.`
+      );
       return;
     }
 
@@ -391,9 +388,18 @@ async function startOrResumeStudentExam(assessmentId) {
   const asm = state.data.assessments.find((a) => String(a.id) === String(assessmentId));
   if (!asm) return;
 
+function hasMeaningfulHtmlContent(html) {
+  const raw = String(html || "");
+  const stripped = raw
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .trim();
+  return stripped.length > 0 || /<(img|audio|video|iframe|svg)\b/i.test(raw);
+}
+
 function hasQuestionStimulus(q) {
   return Boolean(
-    String(q?.stimulus_bacaan || "").trim() ||
+    hasMeaningfulHtmlContent(q?.stimulus_bacaan) ||
       String(q?.stimulus_img_url || "").trim() ||
       String(q?.stimulus_group || "").trim()
   );
@@ -811,14 +817,15 @@ function renderFocusExamScreen() {
               <span class="text-[11px] font-semibold text-slate-400">${ex.currentIndex + 1} / ${ex.questions.length}</span>
             </div>
 
-            ${
-              q.stimulus_bacaan || q.stimulus_img_url
-                ? `<div class="sapa-exam-stimulus p-4 rounded-2xl bg-blue-50/60 border border-blue-100 text-sm text-slate-800 space-y-2">
-                    ${q.stimulus_bacaan ? `<div>${q.stimulus_bacaan}</div>` : ""}
-                    ${q.stimulus_img_url ? `<img src="${escapeHtml(q.stimulus_img_url)}" class="max-h-60 rounded-xl border border-slate-200" />` : ""}
-                  </div>`
-                : ""
-            }
+            ${(() => {
+              const hasStimText = hasMeaningfulHtmlContent(q.stimulus_bacaan);
+              const hasStimImg = Boolean(String(q.stimulus_img_url || "").trim());
+              if (!hasStimText && !hasStimImg) return "";
+              return `<div class="sapa-exam-stimulus p-4 rounded-2xl bg-blue-50/60 border border-blue-100 text-sm text-slate-800 space-y-2">
+                ${hasStimText ? `<div>${q.stimulus_bacaan}</div>` : ""}
+                ${hasStimImg ? `<img src="${escapeHtml(q.stimulus_img_url)}" class="max-h-60 rounded-xl border border-slate-200" />` : ""}
+              </div>`;
+            })()}
 
             <div class="sapa-exam-question-text text-sm sm:text-base text-slate-900 leading-relaxed">${q.pertanyaan || ""}</div>
             ${q.gambar_url ? `<img src="${escapeHtml(q.gambar_url)}" class="max-h-64 rounded-xl border border-slate-200" />` : ""}
