@@ -140,6 +140,15 @@ export async function fetchAllData(notify = false) {
       }
     } catch (_) {}
 
+    state.lastSyncAt = new Date().toISOString();
+    state.syncJustCompleted = true;
+    setTimeout(() => {
+      state.syncJustCompleted = false;
+      const activeEl = document.activeElement;
+      const isEditing = activeEl && ["INPUT", "TEXTAREA", "SELECT"].includes(activeEl.tagName);
+      if (!isEditing) triggerRender();
+    }, 2500);
+
     if (notify) showToast("Data berhasil disinkronkan dari server.", "success");
   } catch (err) {
     if (notify) showToast("Gagal menyinkronkan data: " + (err.message || "Kesalahan jaringan"), "error");
