@@ -5,6 +5,122 @@ import { isAdminUser } from "../utils/permissions.js";
 import { getNavItemsForProfile, resolveActiveNavInfo, navigateTo } from "../router/navigation.js";
 import { fetchAllData } from "../services/dataService.js";
 
+function getSyncIndicatorView() {
+  const isDark = state.theme === "dark";
+  const isDisconnected = !state.isOnline || !state.serverConnected;
+
+  let syncTimeLabel = "Siap";
+  if (state.lastSyncAt) {
+    const diffSec = Math.max(0, Math.floor((Date.now() - new Date(state.lastSyncAt).getTime()) / 1000));
+    if (diffSec < 60) {
+      syncTimeLabel = "Baru saja";
+    } else {
+      syncTimeLabel = new Date(state.lastSyncAt).toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+  }
+
+  if (isDisconnected) {
+    const btnClass = isDark
+      ? "min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/45 text-xs font-bold inline-flex items-center gap-2 shadow-2xs transition"
+      : "min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 text-xs font-bold inline-flex items-center gap-2 shadow-2xs transition";
+    const title = !state.isOnline
+      ? "Jaringan internet terputus (Offline). Sinkronisasi otomatis akan berjalan kembali saat online."
+      : "Gagal terhubung ke server SAPA. Klik untuk mencoba menyambungkan ulang.";
+    const innerHtml = `
+      <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0" title="Terputus"></span>
+      <i data-lucide="wifi-off" class="w-3.5 h-3.5 shrink-0"></i>
+      <span class="hidden sm:inline">${!state.isOnline ? "Jaringan Terputus" : "Tidak Tersinkron"}</span>
+      <span class="sm:hidden">Offline</span>
+    `;
+    return { btnClass, title, innerHtml, disabled: false };
+  }
+
+  const title = state.syncing
+    ? "Sedang menyinkronkan data otomatis dengan server SAPA..."
+    : `Sinkronisasi otomatis aktif • Terakhir diperbarui: ${syncTimeLabel}. Klik untuk sinkronisasi manual.`;
+
+  const btnClass = state.syncing
+    ? isDark
+      ? "min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-amber-500/20 text-amber-200 border border-amber-400/40 disabled:opacity-80 text-xs font-bold inline-flex items-center gap-2 shadow-2xs transition"
+      : "min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-300/80 disabled:opacity-80 text-xs font-bold inline-flex items-center gap-2 shadow-2xs transition"
+    : state.syncJustCompleted
+    ? "min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-500/40 text-xs font-bold inline-flex items-center gap-2 shadow-2xs transition"
+    : isDark
+    ? "min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-500/30 text-xs font-bold inline-flex items-center gap-2 shadow-2xs transition"
+    : "min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/90 text-xs font-bold inline-flex items-center gap-2 shadow-2xs transition";
+
+  const dotHtml = state.syncing
+    ? `<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0"></span>`
+    : state.syncJustCompleted
+    ? `<span class="w-2 h-2 rounded-full bg-emerald-200 shrink-0"></span>`
+    : `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" title="Auto-Sync Aktif"></span>`;
+
+  const iconName = state.syncJustCompleted ? "check-circle-2" : "refresh-cw";
+  const labelDesktop = state.syncing
+    ? "Menyinkronkan..."
+    : state.syncJustCompleted
+    ? "Tersinkron"
+    : "Tersinkron Otomatis";
+  const labelMobile = state.syncing ? "..." : state.syncJustCompleted ? "OK" : "Auto-Sync";
+
+  const timePill =
+    !state.syncing && state.lastSyncAt
+      ? `<span class="hidden xl:inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
+          state.syncJustCompleted
+            ? "bg-white/20 text-white"
+            : isDark
+            ? "bg-emerald-500/20 text-emerald-200"
+            : "bg-emerald-200/60 text-emerald-900"
+        }">${escapeHtml(syncTimeLabel)}</span>`
+      : "";
+
+  const innerHtml = `
+    ${dotHtml}
+    <i data-lucide="${iconName}" class="w-3.5 h-3.5 ${state.syncing ? "animate-spin" : ""}"></i>
+    <span class="hidden sm:inline">${labelDesktop}</span>
+    <span class="sm:hidden">${labelMobile}</span>
+    ${timePill}
+  `;
+
+  return { btnClass, title, innerHtml, disabled: Boolean(state.syncing) };
+}
+
+export function updateLiveStatusDOM() {
+  const btn = document.getElementById("btn-sync-now");
+  if (btn) {
+    const view = getSyncIndicatorView();
+    btn.className = view.btnClass;
+    btn.title = view.title;
+    btn.disabled = view.disabled;
+    btn.innerHTML = view.innerHtml;
+  }
+
+  const statusCard = document.getElementById("sapa-system-status-card");
+  if (statusCard) {
+    const isConnected = state.isOnline && state.serverConnected;
+    statusCard.className = isConnected
+      ? "sapa-status-shimmer relative overflow-hidden px-4 py-2.5 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-xs shadow-xs transition-colors"
+      : "relative overflow-hidden px-4 py-2.5 rounded-2xl bg-rose-500/25 border border-rose-300/60 backdrop-blur-xs shadow-xs transition-colors";
+    statusCard.innerHTML = `
+      <div class="text-[10px] uppercase tracking-wider ${isConnected ? "text-blue-200" : "text-rose-100"} font-semibold">Status Sistem</div>
+      <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-white mt-0.5">
+        <span class="relative flex h-2.5 w-2.5 shrink-0">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full ${isConnected ? "bg-emerald-400" : "bg-rose-400"} opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2.5 w-2.5 ${isConnected ? "bg-emerald-400" : "bg-rose-500"}"></span>
+        </span>
+        <span>${isConnected ? "Terhubung Ke Server SAPA" : "Tidak Terhubung Ke Server SAPA"}</span>
+      </div>
+    `;
+  }
+
+  if (window.lucide?.createIcons) {
+    window.lucide.createIcons();
+  }
+}
+
 export function renderStaffShell(mainContentHtml) {
   const prof = state.session.profile;
   const admin = isAdminUser(prof);
@@ -275,58 +391,11 @@ export function renderStaffShell(mainContentHtml) {
               <span class="hidden md:inline">${state.theme === "dark" ? "Light" : "Dark"}</span>
             </button>
             ${(() => {
-              let syncTimeLabel = "Siap";
-              if (state.lastSyncAt) {
-                const diffSec = Math.max(0, Math.floor((Date.now() - new Date(state.lastSyncAt).getTime()) / 1000));
-                if (diffSec < 60) {
-                  syncTimeLabel = "Baru saja";
-                } else {
-                  syncTimeLabel = new Date(state.lastSyncAt).toLocaleTimeString("id-ID", {
-                    hour: "2-digit",
-                    minute: "2-digit"
-                  });
-                }
-              }
-              const syncTitle = state.syncing
-                ? "Sedang menyinkronkan data otomatis dengan server SAPA..."
-                : `Sinkronisasi otomatis aktif • Terakhir diperbarui: ${syncTimeLabel}. Klik untuk sinkronisasi manual.`;
-              const btnStyle = state.syncing
-                ? "bg-amber-500/15 text-amber-700 border border-amber-300/70"
-                : state.syncJustCompleted
-                ? "bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-500/40"
-                : isDark
-                ? "bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-500/30"
-                : "bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/90";
-              const dotHtml = state.syncing
-                ? `<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0"></span>`
-                : state.syncJustCompleted
-                ? `<span class="w-2 h-2 rounded-full bg-emerald-200 shrink-0"></span>`
-                : `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" title="Auto-Sync Aktif"></span>`;
-              const iconName = state.syncJustCompleted ? "check-circle-2" : "refresh-cw";
-              const labelDesktop = state.syncing
-                ? "Menyinkronkan..."
-                : state.syncJustCompleted
-                ? "Tersinkron"
-                : "Tersinkron Otomatis";
-              const labelMobile = state.syncing ? "..." : state.syncJustCompleted ? "OK" : "Auto-Sync";
+              const syncView = getSyncIndicatorView();
               return `
-                <button type="button" id="btn-sync-now" ${state.syncing ? "disabled" : ""} aria-label="Status Sinkronisasi Otomatis" title="${escapeHtml(syncTitle)}"
-                  class="min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl ${btnStyle} disabled:opacity-75 text-xs font-bold inline-flex items-center gap-2 shadow-2xs transition">
-                  ${dotHtml}
-                  <i data-lucide="${iconName}" class="w-3.5 h-3.5 ${state.syncing ? "animate-spin" : ""}"></i>
-                  <span class="hidden sm:inline">${labelDesktop}</span>
-                  <span class="sm:hidden">${labelMobile}</span>
-                  ${
-                    !state.syncing && state.lastSyncAt
-                      ? `<span class="hidden xl:inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
-                          state.syncJustCompleted
-                            ? "bg-white/20 text-white"
-                            : isDark
-                            ? "bg-emerald-500/20 text-emerald-200"
-                            : "bg-emerald-200/60 text-emerald-900"
-                        }">${escapeHtml(syncTimeLabel)}</span>`
-                      : ""
-                  }
+                <button type="button" id="btn-sync-now" ${syncView.disabled ? "disabled" : ""} aria-label="Status Sinkronisasi Otomatis" title="${escapeHtml(syncView.title)}"
+                  class="${syncView.btnClass}">
+                  ${syncView.innerHtml}
                 </button>
               `;
             })()}
