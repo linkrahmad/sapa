@@ -731,28 +731,65 @@ function renderQuestionFullPageEditor(asm, questions) {
                 <p class="text-[11px] text-amber-800">Penilaian otomatis mengabaikan huruf besar/kecil (case-insensitive).</p>
               </div>`
                 : `
-              <div class="space-y-2.5 p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200">
-                <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-emerald-900">Daftar Pasangan Menjodohkan (Bisa lebih dari 1 butir)</span>
-                  <button type="button" id="btn-add-jodoh-item" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">+ Tambah Pasangan</button>
+              <div class="space-y-3 p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span class="text-xs font-extrabold text-emerald-900">Editor Pasangan Menjodohkan (Kolom Kiri ↔ Kolom Kanan)</span>
+                    <p class="text-[11px] text-emerald-700/90">Isi pernyataan kiri dan pasangan kunci kanannya (opsional gambar). Di layar murid, kolom kanan otomatis diacak.</p>
+                  </div>
+                  <button type="button" id="btn-add-jodoh-item" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center gap-1 transition">+ Tambah Pasangan</button>
                 </div>
-                ${(qm.jodohItems || [{ kiri: "", kanan: "" }])
-                  .map(
-                    (item, idx) => `
-                  <div class="grid grid-cols-1 sm:grid-cols-11 gap-2 items-center">
-                    <input type="text" data-jodoh-left="${idx}" value="${escapeHtml(item.kiri)}" placeholder="Premis Kiri ${idx + 1}..."
-                      class="sm:col-span-5 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs" />
-                    <div class="text-center text-xs font-bold text-emerald-700">→</div>
-                    <input type="text" data-jodoh-right="${idx}" value="${escapeHtml(item.kanan)}" placeholder="Pasangan Kanan ${idx + 1}..."
-                      class="sm:col-span-4 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs" />
-                    ${
-                      (qm.jodohItems || []).length > 1
-                        ? `<button type="button" data-del-jodoh="${idx}" class="px-2 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">✕</button>`
-                        : `<span></span>`
-                    }
-                  </div>`
-                  )
-                  .join("")}
+
+                <div class="hidden sm:grid sm:grid-cols-12 gap-2 px-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-800/80">
+                  <div class="sm:col-span-5">Kolom Kiri (Premis / Soal)</div>
+                  <div class="sm:col-span-2 text-center">Garis Kunci</div>
+                  <div class="sm:col-span-5">Kolom Kanan (Pasangan Benar)</div>
+                </div>
+
+                <div class="space-y-2.5">
+                  ${(qm.jodohItems || [{ kiri: "", kanan: "", kiriImg: "", kananImg: "" }])
+                    .map((item, idx) => {
+                      const pairColors = ["#2563EB", "#10B981", "#F59E0B", "#EC4899", "#8B5CF6", "#06B6D4"];
+                      const c = pairColors[idx % pairColors.length];
+                      return `
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2.5 rounded-xl bg-white border border-emerald-200/80 shadow-2xs">
+                      <div class="sm:col-span-5 space-y-1.5">
+                        <div class="flex items-center gap-1.5">
+                          <span class="w-5 h-5 rounded-md text-white text-[10px] font-extrabold flex items-center justify-center shrink-0" style="background:${c};">${idx + 1}</span>
+                          <input type="text" data-jodoh-left="${idx}" value="${escapeHtml(item.kiri || "")}" placeholder="Premis Kiri ${idx + 1}..."
+                            class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+                        </div>
+                        <div class="flex items-center justify-between gap-2 pl-6">
+                          <label class="cursor-pointer text-[10px] font-semibold text-blue-600 hover:underline">+ Gambar Kiri<input type="file" data-jodoh-img-side="kiriImg" data-jodoh-img-idx="${idx}" accept="image/*" class="hidden" /></label>
+                          ${item.kiriImg ? `<img src="${escapeHtml(item.kiriImg)}" class="h-10 rounded border border-slate-200" />` : ""}
+                        </div>
+                      </div>
+
+                      <div class="sm:col-span-2 flex items-center justify-center gap-1 py-1">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${c};"></span>
+                        <span class="h-0.5 w-8 sm:w-full rounded-full" style="background:${c};"></span>
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${c};"></span>
+                      </div>
+
+                      <div class="sm:col-span-5 flex items-start gap-1.5">
+                        <div class="flex-1 space-y-1.5">
+                          <input type="text" data-jodoh-right="${idx}" value="${escapeHtml(item.kanan || "")}" placeholder="Pasangan Kanan ${idx + 1}..."
+                            class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+                          <div class="flex items-center justify-between gap-2">
+                            <label class="cursor-pointer text-[10px] font-semibold text-blue-600 hover:underline">+ Gambar Kanan<input type="file" data-jodoh-img-side="kananImg" data-jodoh-img-idx="${idx}" accept="image/*" class="hidden" /></label>
+                            ${item.kananImg ? `<img src="${escapeHtml(item.kananImg)}" class="h-10 rounded border border-slate-200" />` : ""}
+                          </div>
+                        </div>
+                        ${
+                          (qm.jodohItems || []).length > 1
+                            ? `<button type="button" data-del-jodoh="${idx}" title="Hapus pasangan" class="px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white text-xs font-bold transition">✕</button>`
+                            : ""
+                        }
+                      </div>
+                    </div>`;
+                    })
+                    .join("")}
+                </div>
               </div>`
             }
           </div>
@@ -1398,14 +1435,47 @@ export function bindAssessmentsEvents() {
 
   document.getElementById("btn-add-jodoh-item")?.addEventListener("click", () => {
     syncQuestionModalDom();
-    state.modals.questionModal.jodohItems.push({ kiri: "", kanan: "" });
+    const lefts = Array.from(document.querySelectorAll("[data-jodoh-left]")).map((el) => el.value);
+    const rights = Array.from(document.querySelectorAll("[data-jodoh-right]")).map((el) => el.value);
+    const prev = state.modals.questionModal.jodohItems || [];
+    state.modals.questionModal.jodohItems = lefts.map((kiri, i) => ({
+      ...(prev[i] || {}),
+      kiri,
+      kanan: rights[i] || ""
+    }));
+    state.modals.questionModal.jodohItems.push({ kiri: "", kanan: "", kiriImg: "", kananImg: "" });
     triggerRender();
   });
   document.querySelectorAll("[data-del-jodoh]").forEach((btn) => {
     btn.addEventListener("click", () => {
       syncQuestionModalDom();
+      const lefts = Array.from(document.querySelectorAll("[data-jodoh-left]")).map((el) => el.value);
+      const rights = Array.from(document.querySelectorAll("[data-jodoh-right]")).map((el) => el.value);
+      const prev = state.modals.questionModal.jodohItems || [];
+      state.modals.questionModal.jodohItems = lefts.map((kiri, i) => ({
+        ...(prev[i] || {}),
+        kiri,
+        kanan: rights[i] || ""
+      }));
       state.modals.questionModal.jodohItems.splice(Number(btn.getAttribute("data-del-jodoh")), 1);
       triggerRender();
+    });
+  });
+  document.querySelectorAll("[data-jodoh-img-input],[data-jodoh-img-side]").forEach((inp) => {
+    inp.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      const side = inp.getAttribute("data-jodoh-img-side");
+      const idx = Number(inp.getAttribute("data-jodoh-img-idx"));
+      if (!file || !side || Number.isNaN(idx)) return;
+      syncQuestionModalDom();
+      try {
+        const url = await uploadImageToStorage(file, "options", 600);
+        if (!state.modals.questionModal.jodohItems[idx]) state.modals.questionModal.jodohItems[idx] = { kiri: "", kanan: "" };
+        state.modals.questionModal.jodohItems[idx][side] = url;
+        triggerRender();
+      } catch (err) {
+        showToast(err.message, "error");
+      }
     });
   });
 
@@ -1462,7 +1532,13 @@ export function bindAssessmentsEvents() {
     } else if (tipe === "JODOH") {
       const lefts = Array.from(document.querySelectorAll("[data-jodoh-left]")).map((el) => el.value.trim());
       const rights = Array.from(document.querySelectorAll("[data-jodoh-right]")).map((el) => el.value.trim());
-      opsiJson.jodohItems = lefts.map((kiri, i) => ({ kiri, kanan: rights[i] || "" }));
+      const prevItems = qm.jodohItems || [];
+      opsiJson.jodohItems = lefts.map((kiri, i) => ({
+        kiri,
+        kanan: rights[i] || "",
+        kiriImg: prevItems[i]?.kiriImg || "",
+        kananImg: prevItems[i]?.kananImg || ""
+      }));
       kunci = "JODOH";
     }
 
