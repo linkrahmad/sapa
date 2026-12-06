@@ -240,9 +240,14 @@ export function bindLoginEvents() {
     const pwVal = document.getElementById("input-staff-password")?.value;
     handleStaffLogin(idVal, pwVal);
   });
-  document.getElementById("form-student-login")?.addEventListener("submit", (e) => {
+  document.getElementById("form-student-login")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const tkVal = document.getElementById("input-student-token")?.value;
-    handleStudentLogin(tkVal);
+    try {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    } catch (_) {}
+    await handleStudentLogin(tkVal);
   });
 }
