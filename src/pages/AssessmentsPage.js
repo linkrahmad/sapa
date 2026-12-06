@@ -2,7 +2,7 @@ import { JENIS_SUMATIF_OPTIONS, QUESTION_TYPES, normalizeJenisSumatif } from "..
 import { getSupabaseClient } from "../lib/supabase.js";
 import { state, triggerRender } from "../state/store.js";
 import { escapeHtml, formatQuestionTypeBadge, showToast } from "../utils/formatters.js";
-import { getAllowedClasses, getAllowedSubjects, getAllowedAssessmentsForStaff } from "../utils/permissions.js";
+import { getAllowedClasses, getAllowedSubjects, getAllowedAssessmentsForStaff, getSubjectShortLabel } from "../utils/permissions.js";
 import { parseStructuredOptions } from "../utils/scoring.js";
 import { getClassKktpConfig } from "../utils/sasRekap.js";
 import { fetchAllData } from "../services/dataService.js";
@@ -152,7 +152,7 @@ function renderAssessmentPackageListPage() {
           class="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
         <select id="filter-asm-mapel" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
           <option value="ALL">Semua Mapel</option>
-          ${allowedSubjects.map((m) => `<option value="${escapeHtml(m)}" ${fMapel === m ? "selected" : ""}>${escapeHtml(m)}</option>`).join("")}
+          ${allowedSubjects.map((m) => `<option value="${escapeHtml(m)}" ${fMapel === m ? "selected" : ""}>${escapeHtml(getSubjectShortLabel(m))}</option>`).join("")}
         </select>
         <select id="filter-asm-kelas" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
           <option value="ALL">Semua Kelas</option>
@@ -433,7 +433,7 @@ export function renderAssessmentModals() {
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Mata Pelajaran</label>
                 <select id="input-asm-mapel" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
-                  ${allowedSubjects.map((m) => `<option value="${escapeHtml(m)}" ${am.mapel === m ? "selected" : ""}>${escapeHtml(m)}</option>`).join("")}
+                  ${allowedSubjects.map((m) => `<option value="${escapeHtml(m)}" ${am.mapel === m ? "selected" : ""}>${escapeHtml(getSubjectShortLabel(m))}</option>`).join("")}
                 </select>
               </div>
               <div>
