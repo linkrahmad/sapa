@@ -28,6 +28,25 @@ function getExamAnswersStorageKey(studentId, assessmentId) {
   return `sapa_exam_ans_${studentId}_${assessmentId}`;
 }
 
+function getExamDoubtfulStorageKey(studentId, assessmentId) {
+  return `sapa_exam_doubt_${studentId}_${assessmentId}`;
+}
+
+function loadExamDoubtfulLocally(studentId, assessmentId) {
+  try {
+    const raw = localStorage.getItem(getExamDoubtfulStorageKey(studentId, assessmentId));
+    return raw ? JSON.parse(raw) || {} : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function saveExamDoubtfulLocally(studentId, assessmentId, doubtfulMap) {
+  try {
+    localStorage.setItem(getExamDoubtfulStorageKey(studentId, assessmentId), JSON.stringify(doubtfulMap || {}));
+  } catch (_) {}
+}
+
 function hasMeaningfulHtmlContent(html) {
   const raw = String(html || "");
   const stripped = raw
@@ -112,6 +131,7 @@ function clearExamStartStorage(studentId, assessmentId) {
   try {
     localStorage.removeItem(getExamStartStorageKey(studentId, assessmentId));
     localStorage.removeItem(getExamAnswersStorageKey(studentId, assessmentId));
+    localStorage.removeItem(getExamDoubtfulStorageKey(studentId, assessmentId));
   } catch (_) {}
 }
 
@@ -286,8 +306,16 @@ async function finishAndSubmitActiveExam(isAutoTimeout = false) {
   isSubmittingExam = true;
   try {
 
-  // Hitung skor skala 0 - 100 via scoring engine (tidak ditampilkan ke murid)
-  let totalScore = computeAssessmentScore(ex.questions, ex.answers);
+  const stuId = state.session?.student?.id;
+  const asmId = ex.assessment?.id;
+  const finalAnswers =
+    stuId && asmId
+      ? { ...loadExamAnswersLocally(stuId, asmId), ...(ex.answers || {}) }
+      : { ...(ex.answers || {}) };
+  ex.answers = finalAnswers;
+
+  // Hitung skor skala 0 - 100 via scoring engine (soal yang ditandai Ragu-ragu tetap dinilai penuh sesuai jawaban)
+  let totalScore = computeAssessmentScore(ex.questions, finalAnswers);
 
   // Jika murid menggunakan view questions_student tanpa kunci_jawaban, hitung di server atau simpan 0 bila belum ada RPC
   const hasKeysInClient = ex.questions.some((q) => q.kunci_jawaban !== undefined);
@@ -298,7 +326,7 @@ async function finishAndSubmitActiveExam(isAutoTimeout = false) {
         .select("*")
         .eq("assessment_id", ex.assessment.id);
       if (Array.isArray(qWithKeys) && qWithKeys.length > 0) {
-        totalScore = computeAssessmentScore(qWithKeys, ex.answers);
+        totalScore = computeAssessmentScore(qWithKeys, finalAnswers);
       }
     } catch (_) {}
   }
@@ -309,7 +337,7 @@ async function finishAndSubmitActiveExam(isAutoTimeout = false) {
   if (supabaseClient && ex.session?.id) {
     await supabaseClient
       .from("exam_sessions")
-      .update({ status: "selesai", jawaban_json: ex.answers, skor: Math.round(totalScore) })
+      .update({ status: "selesai", jawaban_json: finalAnswers, skor: Math.round(totalScore) })
       .eq("id", ex.session.id);
   }
 
@@ -502,6 +530,7 @@ async function startOrResumeStudentExam(assessmentId) {
   savedAnswers = { ...savedAnswers, ...loadExamAnswersLocally(student.id, asm.id) };
   saveExamAnswersLocally(student.id, asm.id, savedAnswers);
 
+  const savedDoubtful = loadExamDoubtfulLocally(student.id, asm.id);
   const timing = resolveExamSessionTiming(student.id, asm, ses);
   state._isAuthorizedExamExit = false;
   state._activeExam = {
@@ -510,7 +539,7 @@ async function startOrResumeStudentExam(assessmentId) {
     questions,
     currentIndex: 0,
     answers: savedAnswers,
-    doubtful: {},
+    doubtful: savedDoubtful,
     violations: Number(ses.pelanggaran_fokus || 0),
     examStartMs: timing.startMs,
     examEndMs: timing.endMs,
@@ -873,7 +902,17 @@ function renderFocusExamScreen() {
                 if (isDoubt) cls = "bg-amber-400 text-slate-950 border-amber-500";
                 else if (isAns) cls = "bg-emerald-600 text-white border-emerald-600";
                 if (isCur) cls += " ring-2 ring-[#2563EB] ring-offset-1";
-                return `<button type="button" data-exam-jump="${i}" class="h-10 rounded-xl border text-xs font-extrabold ${cls}">${i + 1}</button>`;
+                const btnTitle = isDoubt && isAns
+                  ? "Sudah dijawab (Ditandai Ragu-ragu)"
+                  : isDoubt
+                  ? "Ditandai Ragu-ragu (Belum dijawab)"
+                  : isAns
+                  ? "Sudah dijawab"
+                  : "Belum dijawab";
+                return `<button type="button" data-exam-jump="${i}" title="${btnTitle}" class="relative h-10 rounded-xl border text-xs font-extrabold ${cls}">
+                  ${i + 1}
+                  ${isDoubt && isAns ? `<span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-600" title="Jawaban tersimpan"></span>` : ""}
+                </button>`;
               })
               .join("")}
           </div>
@@ -1121,6 +1160,9 @@ export function bindStudentPortalEvents() {
 
   document.getElementById("chk-exam-doubtful")?.addEventListener("change", (e) => {
     ex.doubtful[q.id] = e.target.checked;
+    if (state.session?.student?.id && ex.assessment?.id) {
+      saveExamDoubtfulLocally(state.session.student.id, ex.assessment.id, ex.doubtful);
+    }
     triggerRender();
   });
 
