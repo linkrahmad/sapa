@@ -82,6 +82,16 @@ export function getAllowedSubjects() {
   return masterList;
 }
 
+export function isAssessmentForClass(assessment, kelas) {
+  if (!assessment) return false;
+  const k = String(kelas || "").trim();
+  if (!k || k === "ALL") return true;
+  const target = String(assessment.kelas_target || "Semua Kelas").trim();
+  if (!target || target.toLowerCase() === "semua kelas" || target.toLowerCase() === "semua") return true;
+  const targets = target.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  return targets.includes(k.toLowerCase());
+}
+
 export function getAllowedAssessmentsForStaff() {
   const prof = state.session?.profile;
   if (!prof || isAdminUser(prof)) return state.data.assessments;
