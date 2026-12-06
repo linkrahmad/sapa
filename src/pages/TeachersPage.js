@@ -5,18 +5,39 @@ import { isAdminUser, getTeacherRoleChoices, getMasterSubjectNames } from "../ut
 import { fetchAllData } from "../services/dataService.js";
 
 export function renderTeachersPage() {
-  const teachers = state.data.profiles.filter((p) => !isAdminUser(p));
+  const currentProf = state.session?.profile || {};
+  const isCurrentAccount = (p) =>
+    (currentProf.id && String(p.id) === String(currentProf.id)) ||
+    (currentProf.email && String(p.email || "").toLowerCase() === String(currentProf.email).toLowerCase());
+
+  const fMode = state.filters.teacherFilter || "ALL";
+  let teachers = (state.data.profiles || []).filter((p) => !isAdminUser(p) || isCurrentAccount(p));
+  if (fMode === "SELF") {
+    teachers = teachers.filter((p) => isCurrentAccount(p));
+  } else if (fMode === "ACTIVE") {
+    teachers = teachers.filter((p) => String(p.status || "Aktif") === "Aktif");
+  }
+  // Urutkan akun yang sedang login ke paling atas
+  teachers = [...teachers].sort((a, b) => (isCurrentAccount(b) ? 1 : 0) - (isCurrentAccount(a) ? 1 : 0));
+
   return `
-    <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-5">
+    <div class="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-lg font-bold text-slate-900">Manajemen Akun Guru</h2>
-          <p class="text-xs sm:text-sm text-slate-500">Atur penugasan kelas ampuhan, mata pelajaran, dan kredensial login guru.</p>
+          <p class="text-xs sm:text-sm text-slate-500">Atur penugasan kelas ampuhan, mata pelajaran, dan pantau akun yang sedang aktif login.</p>
         </div>
-        <button type="button" id="btn-open-add-teacher" class="min-h-[42px] px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 shadow-xs">
-          <i data-lucide="user-plus" class="w-4 h-4"></i>
-          <span>Tambah Guru</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex bg-slate-100 p-1 rounded-xl gap-1">
+            <button type="button" data-teacher-filter="ALL" class="px-3 py-1.5 rounded-lg text-xs font-bold ${fMode === "ALL" ? "bg-[#0B192C] text-white" : "text-slate-600"}">Semua</button>
+            <button type="button" data-teacher-filter="SELF" class="px-3 py-1.5 rounded-lg text-xs font-bold ${fMode === "SELF" ? "bg-[#2563EB] text-white" : "text-slate-600"}">Akun Anda</button>
+            <button type="button" data-teacher-filter="ACTIVE" class="px-3 py-1.5 rounded-lg text-xs font-bold ${fMode === "ACTIVE" ? "bg-emerald-600 text-white" : "text-slate-600"}">Aktif</button>
+          </div>
+          <button type="button" id="btn-open-add-teacher" class="min-h-[42px] px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 shadow-xs">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>Tambah Guru</span>
+          </button>
+        </div>
       </div>
 
       <div class="sapa-table-wrap">
@@ -38,10 +59,21 @@ export function renderTeachersPage() {
                 : teachers
                     .map((t) => {
                       const mapelList = Array.isArray(t.mapel_ampuhan) ? t.mapel_ampuhan : [];
+                      const isSelf = isCurrentAccount(t);
                       return `
-                        <tr>
+                        <tr class="${isSelf ? "bg-blue-50/70 ring-1 ring-inset ring-blue-300/60" : ""}">
                           <td>
-                            <div class="font-bold text-slate-900">${escapeHtml(t.nama_lengkap)}</div>
+                            <div class="flex flex-wrap items-center gap-2">
+                              <span class="font-bold text-slate-900">${escapeHtml(t.nama_lengkap)}</span>
+                              ${
+                                isSelf
+                                  ? `<span class="sapa-badge-nowrap gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-extrabold">
+                                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                      Sedang Aktif &bull; Akun Anda
+                                    </span>`
+                                  : ""
+                              }
+                            </div>
                             <div class="text-xs text-slate-500">NIP. ${escapeHtml(t.nip || "-")}</div>
                           </td>
                           <td class="text-xs font-mono">${escapeHtml(t.email)}</td>
@@ -204,6 +236,13 @@ export function renderTeacherModals() {
 }
 
 export function bindTeachersEvents() {
+  document.querySelectorAll("[data-teacher-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.filters.teacherFilter = btn.getAttribute("data-teacher-filter");
+      triggerRender();
+    });
+  });
+
   document.getElementById("btn-open-add-teacher")?.addEventListener("click", () => {
     state.modals.teacherModal = {
       open: true,
