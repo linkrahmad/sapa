@@ -69,7 +69,7 @@ export function renderDashboardPage() {
               <div class="text-[10px] uppercase tracking-wider text-blue-200 font-semibold">Status Sistem</div>
               <div class="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-white mt-0.5">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>Terhubung Cloud</span>
+                <span>Terhubung Ke Server SAPA</span>
               </div>
             </div>
           </div>
@@ -204,6 +204,94 @@ export function renderDashboardPage() {
           </button>
         </div>
       </section>
+
+      <!-- DAFTAR AKUN YANG SEDANG ONLINE -->
+      ${(() => {
+        const currentId = String(prof.id || prof.email || "");
+        const onlineMap = new Map();
+        (state.onlineUsers || []).forEach((u) => {
+          if (u && u.id) onlineMap.set(String(u.id), u);
+        });
+        if (currentId) {
+          onlineMap.set(currentId, {
+            id: currentId,
+            nama_lengkap: prof.nama_lengkap || "Pengguna",
+            roleDisplay,
+            foto_url: prof.foto_url || "",
+            onlineAt: onlineMap.get(currentId)?.onlineAt || new Date().toISOString()
+          });
+        }
+        const onlineList = Array.from(onlineMap.values()).sort((a, b) => {
+          const aSelf = String(a.id) === currentId ? 0 : 1;
+          const bSelf = String(b.id) === currentId ? 0 : 1;
+          if (aSelf !== bSelf) return aSelf - bSelf;
+          return String(a.nama_lengkap || "").localeCompare(String(b.nama_lengkap || ""), "id");
+        });
+
+        const getInitialsText = (name) => {
+          const parts = String(name || "U").trim().split(/\s+/).filter(Boolean);
+          if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+          return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+        };
+
+        return `
+          <section class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 flex items-center justify-center shrink-0">
+                  <i data-lucide="users" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h2 class="text-base sm:text-lg font-extrabold text-[#0B192C]">Akun yang Sedang Online</h2>
+                  <p class="text-xs text-slate-500">Daftar pengguna staf dan guru yang sedang aktif terhubung ke server SAPA.</p>
+                </div>
+              </div>
+              <span class="sapa-badge-nowrap inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>${onlineList.length} Akun Online</span>
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${onlineList
+                .map((u) => {
+                  const isMe = String(u.id) === currentId;
+                  const initials = getInitialsText(u.nama_lengkap);
+                  return `
+                    <div class="p-3.5 rounded-2xl border ${
+                      isMe
+                        ? "bg-blue-50/70 border-blue-200/90 ring-1 ring-inset ring-blue-300/50"
+                        : "bg-slate-50/70 border-slate-200/80"
+                    } flex items-center gap-3 transition">
+                      <div class="relative shrink-0">
+                        ${
+                          u.foto_url
+                            ? `<img src="${escapeHtml(u.foto_url)}" alt="${escapeHtml(u.nama_lengkap)}" class="w-10 h-10 rounded-xl object-cover border border-slate-200" />`
+                            : `<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1C3766] to-[#2563EB] text-white font-bold text-xs flex items-center justify-center shadow-2xs">
+                                ${escapeHtml(initials)}
+                              </div>`
+                        }
+                        <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white animate-pulse" title="Online"></span>
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">${escapeHtml(u.nama_lengkap || "Pengguna")}</span>
+                          ${
+                            isMe
+                              ? `<span class="sapa-badge-nowrap px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">Anda &bull; Sedang Aktif</span>`
+                              : `<span class="sapa-badge-nowrap px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[10px] font-semibold">Online</span>`
+                          }
+                        </div>
+                        <div class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(u.roleDisplay || "Guru")}</div>
+                      </div>
+                    </div>
+                  `;
+                })
+                .join("")}
+            </div>
+          </section>
+        `;
+      })()}
 
       <!-- DAFTAR PAKET ASESMEN TERBARU -->
       <section class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
