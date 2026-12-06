@@ -92,16 +92,32 @@ export function isAssessmentForClass(assessment, kelas) {
   return targets.includes(k.toLowerCase());
 }
 
+export function getSubjectShortLabel(subjectName) {
+  const raw = String(subjectName || "").trim();
+  if (!raw) return "";
+  if (raw.toUpperCase() === "LAINNYA (ISI MANUAL)") return "LAINNYA";
+  const found = (state.data.subjects || []).find(
+    (s) => String(s.nama_mapel || "").trim().toUpperCase() === raw.toUpperCase()
+  );
+  const kode = String(found?.kode_mapel || "").trim();
+  if (kode) return kode.toUpperCase();
+  const words = raw.split(/\s+/).filter((w) => w.length > 0 && !["DAN", "YANG", "DI", "KE", "DARI"].includes(w.toUpperCase()));
+  if (words.length <= 1) return raw.toUpperCase();
+  return words.map((w) => w[0]).join("").toUpperCase();
+}
+
 export function getAllowedAssessmentsForStaff() {
   const prof = state.session?.profile;
   if (!prof || isAdminUser(prof)) return state.data.assessments;
   const allowedClasses = getAllowedClasses();
   const allowedSubjects = getAllowedSubjects().filter((s) => s !== "LAINNYA (ISI MANUAL)");
   const jg = String(prof.jenis_guru || "").toUpperCase().trim();
-  const filterBySubject = jg && jg !== "GURU KELAS" && jg !== "GURU MAPEL LAINNYA";
+  const hasExplicitMapel =
+    (Array.isArray(prof.mapel_ampuhan) && prof.mapel_ampuhan.length > 0) ||
+    (typeof prof.mapel_ampuhan === "string" && prof.mapel_ampuhan.trim().length > 0);
+  const filterBySubject = hasExplicitMapel || (jg && jg !== "GURU KELAS" && jg !== "GURU MAPEL LAINNYA");
 
   return state.data.assessments.filter((a) => {
-    if (a.created_by && String(a.created_by) === String(prof.id)) return true;
     const target = String(a.kelas_target || "Semua Kelas").trim();
     const classOk =
       target.toLowerCase() === "semua kelas" ||
