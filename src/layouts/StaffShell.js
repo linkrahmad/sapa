@@ -160,30 +160,8 @@ export function renderStaffShell(mainContentHtml) {
           })()}
         </nav>
 
-        <!-- STICKY BOTTOM FOOTER: THEME SWITCH, IDENTITAS AKUN, & TOMBOL KELUAR -->
+        <!-- STICKY BOTTOM FOOTER: IDENTITAS AKUN & TOMBOL KELUAR -->
         <div class="shrink-0 p-3 border-t border-blue-900/50 bg-[#081220]/95 space-y-2.5">
-          <!-- SEGMENTED LIGHT / DARK SWITCH -->
-          <div class="${collapsed ? "lg:hidden" : ""} grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/[0.07] border border-blue-800/40" role="group" aria-label="Pilih Tema Tampilan">
-            <button type="button" data-set-theme="light" aria-pressed="${state.theme !== "dark" ? "true" : "false"}"
-              class="min-h-[34px] rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${
-                state.theme !== "dark"
-                  ? "bg-amber-400 text-slate-950 shadow-xs"
-                  : "text-slate-300 hover:text-white"
-              }">
-              <i data-lucide="sun" class="w-3.5 h-3.5"></i>
-              <span>Light</span>
-            </button>
-            <button type="button" data-set-theme="dark" aria-pressed="${state.theme === "dark" ? "true" : "false"}"
-              class="min-h-[34px] rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${
-                state.theme === "dark"
-                  ? "bg-[#2563EB] text-white shadow-xs"
-                  : "text-slate-300 hover:text-white"
-              }">
-              <i data-lucide="moon" class="w-3.5 h-3.5"></i>
-              <span>Dark</span>
-            </button>
-          </div>
-
           <div title="${escapeHtml(prof.nama_lengkap)} — ${escapeHtml(roleDisplay)}"
             class="p-2.5 rounded-2xl bg-white/[0.06] border border-blue-800/40 flex items-center ${
               collapsed ? "gap-2.5 lg:justify-center lg:p-2" : "gap-3"
@@ -236,25 +214,56 @@ export function renderStaffShell(mainContentHtml) {
 
           <div class="flex items-center gap-2.5 shrink-0">
             <button type="button" data-set-theme="${state.theme === "dark" ? "light" : "dark"}" aria-label="Ganti Tema Light atau Dark" title="${state.theme === "dark" ? "Beralih ke Light Mode" : "Beralih ke Dark Mode"}"
-              class="min-w-[40px] min-h-[40px] px-2.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-2xs transition">
+              class="min-w-[40px] min-h-[40px] px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-2xs transition">
               <i data-lucide="${state.theme === "dark" ? "sun" : "moon"}" class="w-4 h-4 ${state.theme === "dark" ? "text-amber-400" : "text-[#0B192C]"}"></i>
               <span class="hidden md:inline">${state.theme === "dark" ? "Light" : "Dark"}</span>
             </button>
-            ${
-              admin
-                ? `<button type="button" id="btn-open-principal-settings" aria-label="Pengaturan Kepala Sekolah"
-                    class="min-h-[40px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold inline-flex items-center gap-2 shadow-2xs transition">
-                    <i data-lucide="building-2" class="w-4 h-4 text-[#0B192C]"></i>
-                    <span class="hidden sm:inline">Kepala Sekolah</span>
-                  </button>`
-                : ""
-            }
-            <button type="button" id="btn-sync-now" ${state.syncing ? "disabled" : ""} aria-label="Sinkron Data Server"
-              class="min-h-[40px] px-4 py-2 rounded-xl bg-[#0B192C] hover:bg-[#2563EB] disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-2 shadow-xs transition">
-              <i data-lucide="refresh-cw" class="w-4 h-4 ${state.syncing ? "animate-spin" : ""}"></i>
-              <span class="hidden sm:inline">${state.syncing ? "Menyinkronkan..." : "Sinkron Data"}</span>
-              <span class="sm:hidden">${state.syncing ? "..." : "Sinkron"}</span>
-            </button>
+            ${(() => {
+              let syncTimeLabel = "Siap";
+              if (state.lastSyncAt) {
+                const diffSec = Math.max(0, Math.floor((Date.now() - new Date(state.lastSyncAt).getTime()) / 1000));
+                if (diffSec < 60) {
+                  syncTimeLabel = "Baru saja";
+                } else {
+                  syncTimeLabel = new Date(state.lastSyncAt).toLocaleTimeString("id-ID", {
+                    hour: "2-digit",
+                    minute: "2-digit"
+                  });
+                }
+              }
+              const syncTitle = state.syncing
+                ? "Sedang menyinkronkan data dengan server SAPA..."
+                : `Terakhir sinkron: ${syncTimeLabel}. Klik untuk memperbarui data.`;
+              const btnStyle = state.syncJustCompleted
+                ? "bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-500/40"
+                : "bg-[#0B192C] hover:bg-[#2563EB] text-white border border-transparent";
+              const dotHtml = state.syncing
+                ? `<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0"></span>`
+                : state.syncJustCompleted
+                ? `<span class="w-2 h-2 rounded-full bg-emerald-200 shrink-0"></span>`
+                : `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" title="Terhubung Real-Time"></span>`;
+              const iconName = state.syncJustCompleted ? "check-circle-2" : "refresh-cw";
+              const labelDesktop = state.syncing
+                ? "Menyinkronkan..."
+                : state.syncJustCompleted
+                ? "Tersinkron"
+                : "Sinkron Data";
+              const labelMobile = state.syncing ? "..." : state.syncJustCompleted ? "OK" : "Sinkron";
+              return `
+                <button type="button" id="btn-sync-now" ${state.syncing ? "disabled" : ""} aria-label="Sinkron Data Server" title="${escapeHtml(syncTitle)}"
+                  class="min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl ${btnStyle} disabled:opacity-75 text-xs font-bold inline-flex items-center gap-2 shadow-xs transition">
+                  ${dotHtml}
+                  <i data-lucide="${iconName}" class="w-4 h-4 ${state.syncing ? "animate-spin" : ""}"></i>
+                  <span class="hidden sm:inline">${labelDesktop}</span>
+                  <span class="sm:hidden">${labelMobile}</span>
+                  ${
+                    !state.syncing && state.lastSyncAt
+                      ? `<span class="hidden xl:inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-white/15 text-blue-100">${escapeHtml(syncTimeLabel)}</span>`
+                      : ""
+                  }
+                </button>
+              `;
+            })()}
           </div>
         </header>
 
@@ -441,13 +450,4 @@ export function bindStaffShellEvents() {
   };
   document.getElementById("btn-logout-staff")?.addEventListener("click", openLogoutConfirm);
   document.getElementById("btn-logout-staff-mobile")?.addEventListener("click", openLogoutConfirm);
-
-  document.getElementById("btn-open-principal-settings")?.addEventListener("click", () => {
-    state.modals.principalModal = {
-      open: true,
-      namaKepsek: state.settings.school?.namaKepsek || "",
-      nipKepsek: state.settings.school?.nipKepsek || ""
-    };
-    triggerRender();
-  });
 }
