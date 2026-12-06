@@ -1,7 +1,7 @@
 import { normalizeJenisSumatif } from "../lib/config.js";
 import { state, triggerRender } from "../state/store.js";
 import { escapeHtml, formatScoreNumber, showToast } from "../utils/formatters.js";
-import { getAllowedClasses, getAllowedAssessmentsForStaff } from "../utils/permissions.js";
+import { getAllowedClasses, getAllowedAssessmentsForStaff, isAssessmentForClass } from "../utils/permissions.js";
 import {
   exportRekapExcel,
   exportTableToPdf,
@@ -91,18 +91,20 @@ export function renderRekapPage() {
   `;
 }
 
-function getFilteredPackageAssessments(jenisLabel) {
+function getFilteredPackageAssessments(jenisLabel, kelas) {
   const allowedAsms = getAllowedAssessmentsForStaff();
-  return allowedAsms.filter((a) => normalizeJenisSumatif(a.jenis_sumatif) === jenisLabel);
+  return allowedAsms.filter(
+    (a) => normalizeJenisSumatif(a.jenis_sumatif) === jenisLabel && isAssessmentForClass(a, kelas)
+  );
 }
 
 function renderPackageRekapTab(allowedClasses, jenisLabel) {
-  const filteredAsms = getFilteredPackageAssessments(jenisLabel);
+  const kelas = state.filters.rekapClass;
+  const filteredAsms = getFilteredPackageAssessments(jenisLabel, kelas);
   if (!state.filters.rekapAssessmentId || !filteredAsms.some((a) => String(a.id) === String(state.filters.rekapAssessmentId))) {
     state.filters.rekapAssessmentId = filteredAsms[0]?.id || "";
   }
 
-  const kelas = state.filters.rekapClass;
   const asmId = state.filters.rekapAssessmentId;
   const asm = filteredAsms.find((a) => String(a.id) === String(asmId));
   const kktp = asm ? Number(asm.kktp || getClassKktpConfig(kelas, asm.mata_pelajaran).kktp || 75) : 75;
