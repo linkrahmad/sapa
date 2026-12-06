@@ -2,7 +2,7 @@ import { FORCE_LOGOUT_PREFIX } from "../lib/config.js";
 import { getSupabaseClient } from "../lib/supabase.js";
 import { state, triggerRender } from "../state/store.js";
 import { escapeHtml, showToast } from "../utils/formatters.js";
-import { getAllowedClasses, getAllowedAssessmentsForStaff, getStudentDeviceConnectionStatus, isAssessmentForClass } from "../utils/permissions.js";
+import { getAllowedClasses, getAllowedAssessmentsForStaff, getStudentDeviceConnectionStatus, isAssessmentForClass, getSubjectShortLabel } from "../utils/permissions.js";
 import { countAnsweredQuestions } from "../utils/scoring.js";
 import { fetchAllData } from "../services/dataService.js";
 
@@ -66,7 +66,7 @@ export function renderMonitoringPage() {
         </select>
         <select id="mon-filter-judul" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
           <option value="ALL">Semua Asesmen Aktif</option>
-          ${classFilteredAsms.map((a) => `<option value="${a.id}" ${String(fJudul) === String(a.id) ? "selected" : ""}>${escapeHtml(a.judul)}</option>`).join("")}
+          ${classFilteredAsms.map((a) => `<option value="${a.id}" ${String(fJudul) === String(a.id) ? "selected" : ""}>${escapeHtml(getSubjectShortLabel(a.mata_pelajaran))} — ${escapeHtml(a.judul)}</option>`).join("")}
         </select>
         <select id="mon-filter-online" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
           <option value="ALL" ${fOnline === "ALL" ? "selected" : ""}>Semua Status Perangkat</option>
