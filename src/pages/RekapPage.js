@@ -129,6 +129,10 @@ function renderPackageRekapTab(allowedClasses, jenisLabel) {
             <i data-lucide="printer" class="w-4 h-4"></i>
             <span>Pratinjau &amp; Cetak</span>
           </button>
+          <button type="button" id="btn-preview-rekap-answer-sheets" class="min-h-[40px] px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs transition">
+            <i data-lucide="file-check-2" class="w-4 h-4"></i>
+            <span>Lembar Jawaban Murid</span>
+          </button>
         </div>
       </div>
 
@@ -161,12 +165,13 @@ function renderPackageRekapTab(allowedClasses, jenisLabel) {
               <th class="w-28 text-center">Nilai</th>
               <th class="w-24 text-center">KKTP</th>
               <th class="text-center">Status Ketuntasan</th>
+              <th class="text-right w-40 whitespace-nowrap">Lembar Jawaban</th>
             </tr>
           </thead>
           <tbody>
             ${
               students.length === 0
-                ? `<tr><td colspan="6" class="py-8 text-center text-slate-400">Belum ada murid pada kelas ini.</td></tr>`
+                ? `<tr><td colspan="7" class="py-8 text-center text-slate-400">Belum ada murid pada kelas ini.</td></tr>`
                 : students
                     .map((s, idx) => {
                       const ses = asmId
@@ -192,6 +197,17 @@ function renderPackageRekapTab(allowedClasses, jenisLabel) {
                           <td class="text-center sapa-tabular text-slate-500">${kktp}</td>
                           <td class="text-center">
                             <span class="sapa-badge-nowrap px-2.5 py-1 rounded-lg text-xs font-bold ${badgeCls}">${status}</span>
+                          </td>
+                          <td class="text-right whitespace-nowrap">
+                            ${
+                              done
+                                ? `<button type="button" data-print-student-sheet="${s.id}"
+                                    class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-[#2563EB] text-[#1D4ED8] hover:text-white border border-blue-200/80 text-xs font-bold inline-flex items-center gap-1.5 transition">
+                                    <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
+                                    <span>Cetak Lembar</span>
+                                  </button>`
+                                : `<span class="text-xs text-slate-400">-</span>`
+                            }
                           </td>
                         </tr>
                       `;
@@ -549,6 +565,46 @@ export function bindRekapEvents() {
       params: { kelas: state.filters.rekapClass, assessmentId: state.filters.rekapAssessmentId }
     };
     triggerRender();
+  });
+
+  document.getElementById("btn-preview-rekap-answer-sheets")?.addEventListener("click", () => {
+    if (!state.filters.rekapAssessmentId) {
+      showToast("Pilih paket asesmen terlebih dahulu.", "warning");
+      return;
+    }
+    state.previewModal = {
+      ...state.previewModal,
+      open: true,
+      type: "student_answer_sheets",
+      paperSize: "a4",
+      orientation: "portrait",
+      params: {
+        kelas: state.filters.rekapClass,
+        assessmentId: state.filters.rekapAssessmentId,
+        studentId: "ALL"
+      }
+    };
+    triggerRender();
+  });
+
+  document.querySelectorAll("[data-print-student-sheet]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sid = btn.getAttribute("data-print-student-sheet");
+      if (!sid || !state.filters.rekapAssessmentId) return;
+      state.previewModal = {
+        ...state.previewModal,
+        open: true,
+        type: "student_answer_sheets",
+        paperSize: "a4",
+        orientation: "portrait",
+        params: {
+          kelas: state.filters.rekapClass,
+          assessmentId: state.filters.rekapAssessmentId,
+          studentId: sid
+        }
+      };
+      triggerRender();
+    });
   });
 
   // SAS Events
