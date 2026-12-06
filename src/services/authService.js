@@ -2,7 +2,7 @@ import { FORCE_LOGOUT_PREFIX } from "../lib/config.js";
 import { getSupabaseClient } from "../lib/supabase.js";
 import { state, triggerRender } from "../state/store.js";
 import { showToast } from "../utils/formatters.js";
-import { fetchAllData } from "./dataService.js";
+import { fetchAllData, startAutoSync, stopAutoSync } from "./dataService.js";
 import { loadUserPrintIdentityFromStorageOrProfile } from "./printIdentityService.js";
 
 let heartbeatIntervalId = null;
@@ -171,6 +171,7 @@ export async function handleStaffLogin(identifierInput, passwordInput) {
     state.settings.printIdentity = loadUserPrintIdentityFromStorageOrProfile(matched);
     localStorage.setItem("sapa_staff_session_v1", JSON.stringify(matched));
     startStaffPresence(matched);
+    startAutoSync();
     await fetchAllData(false);
     showToast(`Selamat datang, ${matched.nama_lengkap}!`, "success");
   } catch (err) {
@@ -293,6 +294,7 @@ export function startStudentHeartbeat() {
 
 export async function logoutSession(silent = false) {
   stopStaffPresence();
+  stopAutoSync();
   if (heartbeatIntervalId) {
     clearInterval(heartbeatIntervalId);
     heartbeatIntervalId = null;
@@ -326,6 +328,7 @@ export async function restoreSavedSession() {
         state.session = { role: "staff", profile: prof };
         state.settings.printIdentity = loadUserPrintIdentityFromStorageOrProfile(prof);
         startStaffPresence(prof);
+        startAutoSync();
         triggerRender();
         await fetchAllData(false);
         return true;
