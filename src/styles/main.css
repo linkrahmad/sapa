@@ -326,3 +326,164 @@ html,
     transform: none;
   }
 }
+
+
+/* === MICRO-INTERACTIONS, TACTILE FEEDBACK & WARM LIGHT / SOFT DARK MODE === */
+button,
+[role="button"],
+a,
+input,
+select,
+textarea {
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease,
+    opacity 180ms ease;
+}
+
+button:not(:disabled):active,
+[role="button"]:not(:disabled):active {
+  transform: scale(0.975);
+}
+
+.sapa-table tbody tr {
+  transition: background-color 160ms ease;
+}
+
+@keyframes sapaModalPop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.fixed > form,
+.fixed > div.bg-white {
+  animation: sapaModalPop 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Warm light surface refinement */
+body:not(.sapa-dark) #sapa-root {
+  background-color: #f6f5f0;
+}
+
+/* Soft Charcoal / Slate Dark Mode (nyaman di mata, kontras terjaga) */
+body.sapa-dark {
+  color-scheme: dark;
+}
+
+body.sapa-dark #sapa-root {
+  background-color: #111827;
+  color: #f1f5f9;
+}
+
+body.sapa-dark .bg-white {
+  background-color: #1a2334 !important;
+  color: #f1f5f9;
+}
+
+body.sapa-dark .bg-white\/95,
+body.sapa-dark .bg-white\/60 {
+  background-color: rgba(26, 35, 52, 0.94) !important;
+}
+
+body.sapa-dark .bg-slate-50,
+body.sapa-dark .bg-slate-50\/80,
+body.sapa-dark .bg-slate-50\/70,
+body.sapa-dark .bg-slate-50\/60,
+body.sapa-dark .bg-slate-50\/50 {
+  background-color: #212c40 !important;
+}
+
+body.sapa-dark .bg-slate-100,
+body.sapa-dark .bg-slate-100\/90 {
+  background-color: #27344b !important;
+}
+
+body.sapa-dark .border-slate-200,
+body.sapa-dark .border-slate-200\/90,
+body.sapa-dark .border-slate-300,
+body.sapa-dark .border-slate-100 {
+  border-color: #303f5b !important;
+}
+
+body.sapa-dark .text-slate-900,
+body.sapa-dark .text-slate-800,
+body.sapa-dark .text-\[\#0B192C\] {
+  color: #f1f5f9 !important;
+}
+
+body.sapa-dark .text-slate-700,
+body.sapa-dark .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+body.sapa-dark .text-slate-500,
+body.sapa-dark .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+body.sapa-dark input,
+body.sapa-dark select,
+body.sapa-dark textarea,
+body.sapa-dark .sapa-rte-editor {
+  background-color: #141c2b !important;
+  border-color: #354564 !important;
+  color: #f1f5f9 !important;
+}
+
+body.sapa-dark .sapa-table-wrap {
+  background-color: #1a2334 !important;
+  border-color: #303f5b !important;
+}
+
+body.sapa-dark .sapa-table thead tr {
+  background-color: #222e44 !important;
+  border-bottom-color: #303f5b !important;
+}
+
+body.sapa-dark .sapa-table th {
+  color: #cbd5e1 !important;
+}
+
+body.sapa-dark .sapa-table td {
+  color: #e2e8f0 !important;
+  border-bottom-color: #26334a !important;
+}
+
+body.sapa-dark .sapa-table tbody tr:hover {
+  background-color: #222f46 !important;
+}
+
+/* Dokumen cetak tetap selalu putih bersih */
+body.sapa-dark .doc-paper-sheet,
+body.sapa-dark .doc-paper-sheet * {
+  background-color: #ffffff;
+  color: #0f172a !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  [role="button"],
+  a,
+  input,
+  select,
+  textarea,
+  .sapa-table tbody tr {
+    transition: none !important;
+  }
+  button:not(:disabled):active,
+  [role="button"]:not(:disabled):active {
+    transform: none !important;
+  }
+  .fixed > form,
+  .fixed > div.bg-white {
+    animation: none !important;
+  }
+}
