@@ -18,45 +18,62 @@ export function renderStaffShell(mainContentHtml) {
   const { parent: activeParent, child: activeChild } = resolveActiveNavInfo(navItems, state.activeMenu);
   const headerTitle = activeChild ? `${activeParent.label} — ${activeChild.label}` : activeParent.label;
   const primaryMobileItems = navItems.filter((n) => n.primaryMobile).slice(0, 4);
+  const isDark = state.theme === "dark";
 
   return `
-    <div class="min-h-screen flex bg-slate-100/90">
+    <div class="min-h-screen flex ${isDark ? "bg-[#111827]" : "bg-[#f6f5f0]"}">
       ${
         state.mobileSidebarOpen
           ? `<div id="mobile-sidebar-backdrop" class="fixed inset-0 z-40 bg-slate-950/65 backdrop-blur-xs lg:hidden"></div>`
           : ""
       }
 
-      <!-- SIDEBAR DESKTOP & DRAWER MOBILE (NAVY #0B192C) -->
-      <aside aria-label="Navigasi Utama" class="fixed lg:sticky lg:top-0 inset-y-0 left-0 z-50 h-screen bg-[#0B192C] text-white border-r border-blue-900/40 flex flex-col justify-between transition-all duration-200 ease-out shadow-xl lg:shadow-none ${
+      <!-- SIDEBAR DESKTOP & DRAWER MOBILE (MENGIKUTI LIGHT & DARK MODE) -->
+      <aside aria-label="Navigasi Utama" class="fixed lg:sticky lg:top-0 inset-y-0 left-0 z-50 h-screen ${
+        isDark
+          ? "bg-[#0B192C] text-white border-r border-blue-900/40"
+          : "bg-slate-50/95 text-slate-800 border-r border-slate-200/90"
+      } flex flex-col justify-between transition-all duration-200 ease-out shadow-xl lg:shadow-none ${
         collapsed ? "w-72 lg:w-[78px]" : "w-72 lg:w-[272px]"
       } ${state.mobileSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}">
 
         <!-- HEADER SIDEBAR & TOMBOL COLLAPSE/EXPAND -->
-        <div class="shrink-0 px-3.5 pt-4 pb-3.5 border-b border-blue-900/40 flex items-center ${
+        <div class="shrink-0 px-3.5 pt-4 pb-3.5 border-b ${
+          isDark ? "border-blue-900/40" : "border-slate-200/80"
+        } flex items-center ${
           collapsed ? "justify-between lg:justify-center" : "justify-between"
         } gap-2">
           <div class="flex items-center gap-3 min-w-0 ${collapsed ? "lg:hidden" : ""}">
             ${renderSapaLogoBadge("w-10 h-10")}
             <div class="min-w-0">
-              <div class="text-base font-extrabold tracking-tight leading-none text-white">SAPA</div>
-              <div class="text-[11px] text-blue-300/90 font-medium truncate mt-1">${escapeHtml(schoolName)}</div>
+              <div class="text-base font-extrabold tracking-tight leading-none ${isDark ? "text-white" : "text-[#0B192C]"}">SAPA</div>
+              <div class="text-[11px] ${isDark ? "text-blue-300/90" : "text-slate-500"} font-medium truncate mt-1">${escapeHtml(schoolName)}</div>
             </div>
           </div>
 
           ${
             collapsed
               ? `<button type="button" id="btn-toggle-sidebar-collapse" aria-label="Perluas Sidebar" title="Perluas Sidebar"
-                  class="hidden lg:inline-flex min-w-[40px] min-h-[40px] rounded-xl bg-blue-950/80 hover:bg-blue-800/70 border border-blue-800/60 text-blue-200 hover:text-white items-center justify-center transition">
+                  class="hidden lg:inline-flex min-w-[40px] min-h-[40px] rounded-xl ${
+                    isDark
+                      ? "bg-blue-950/80 hover:bg-blue-800/70 border border-blue-800/60 text-blue-200 hover:text-white"
+                      : "bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-[#0B192C] shadow-2xs"
+                  } items-center justify-center transition">
                   <i data-lucide="panel-left-open" class="w-4 h-4"></i>
                 </button>`
               : `<button type="button" id="btn-toggle-sidebar-collapse" aria-label="Perkecil Sidebar" title="Perkecil Sidebar"
-                  class="hidden lg:inline-flex min-w-[36px] min-h-[36px] rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-blue-200 hover:text-white items-center justify-center shrink-0 transition">
+                  class="hidden lg:inline-flex min-w-[36px] min-h-[36px] rounded-xl ${
+                    isDark
+                      ? "bg-white/5 hover:bg-white/15 border border-white/10 text-blue-200 hover:text-white"
+                      : "bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-[#0B192C] shadow-2xs"
+                  } items-center justify-center shrink-0 transition">
                   <i data-lucide="panel-left-close" class="w-4 h-4"></i>
                 </button>`
           }
 
-          <button type="button" id="btn-close-sidebar-x" aria-label="Tutup Menu" class="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-blue-200 hover:text-white hover:bg-white/10">
+          <button type="button" id="btn-close-sidebar-x" aria-label="Tutup Menu" class="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl ${
+            isDark ? "text-blue-200 hover:text-white hover:bg-white/10" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200/70"
+          }">
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
@@ -72,8 +89,12 @@ export function renderStaffShell(mainContentHtml) {
                     ? (() => {
                         lastGroup = item.group;
                         return collapsed
-                          ? `<div class="hidden lg:block my-2 border-t border-blue-900/50"></div><div class="lg:hidden px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-blue-300/60">${escapeHtml(item.group)}</div>`
-                          : `<div class="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-blue-300/60">${escapeHtml(item.group)}</div>`;
+                          ? `<div class="hidden lg:block my-2 border-t ${isDark ? "border-blue-900/50" : "border-slate-200"}"></div><div class="lg:hidden px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider ${
+                              isDark ? "text-blue-300/60" : "text-slate-400"
+                            }">${escapeHtml(item.group)}</div>`
+                          : `<div class="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider ${
+                              isDark ? "text-blue-300/60" : "text-slate-400"
+                            }">${escapeHtml(item.group)}</div>`;
                       })()
                     : "";
 
@@ -88,11 +109,19 @@ export function renderStaffShell(mainContentHtml) {
                         collapsed ? "px-3 lg:px-0 lg:justify-center" : "px-3"
                       } py-2 rounded-xl text-[13px] font-semibold flex items-center gap-3 transition-colors duration-150 ${
                         isParentActive
-                          ? "bg-gradient-to-r from-[#2563EB] to-blue-500 text-white shadow-md shadow-blue-950/60"
-                          : "text-slate-300 hover:bg-white/10 hover:text-white"
+                          ? isDark
+                            ? "bg-gradient-to-r from-[#2563EB] to-blue-500 text-white shadow-md shadow-blue-950/60"
+                            : "bg-gradient-to-r from-[#2563EB] to-blue-500 text-white shadow-sm shadow-blue-500/25"
+                          : isDark
+                          ? "text-slate-300 hover:bg-white/10 hover:text-white"
+                          : "text-slate-600 hover:bg-slate-200/70 hover:text-[#0B192C]"
                       }">
                       <i data-lucide="${item.icon}" class="w-[18px] h-[18px] shrink-0 ${
-                        isParentActive ? "text-white" : "text-blue-300/80 group-hover:text-white"
+                        isParentActive
+                          ? "text-white"
+                          : isDark
+                          ? "text-blue-300/80 group-hover:text-white"
+                          : "text-slate-400 group-hover:text-[#2563EB]"
                       }"></i>
                       <span class="leading-snug text-left ${collapsed ? "lg:hidden" : ""}">${escapeHtml(item.label)}</span>
                       ${
@@ -106,23 +135,36 @@ export function renderStaffShell(mainContentHtml) {
                   `;
                 }
 
+                const firstChildId = item.children[0]?.id || "";
                 return `${groupHeader}
                   <div class="space-y-1">
-                    <button type="button" data-toggle-group="${item.id}" title="${escapeHtml(item.label)}" aria-expanded="${isExpanded ? "true" : "false"}"
+                    <button type="button" data-toggle-group="${item.id}" data-first-child="${escapeHtml(firstChildId)}" title="${escapeHtml(item.label)}" aria-expanded="${isExpanded ? "true" : "false"}"
                       class="group relative w-full min-h-[40px] ${
                         collapsed ? "px-3 lg:px-0 lg:justify-center" : "px-3 justify-between"
                       } py-2 rounded-xl text-[13px] font-semibold flex items-center gap-2 transition-colors duration-150 ${
                         isParentActive
-                          ? "bg-white/15 text-white border border-blue-400/30"
-                          : "text-slate-300 hover:bg-white/10 hover:text-white"
+                          ? isDark
+                            ? "bg-white/15 text-white border border-blue-400/30"
+                            : "bg-blue-50 text-[#1D4ED8] border border-blue-200/80"
+                          : isDark
+                          ? "text-slate-300 hover:bg-white/10 hover:text-white"
+                          : "text-slate-600 hover:bg-slate-200/70 hover:text-[#0B192C]"
                       }">
                       <span class="flex items-center gap-3 min-w-0">
                         <i data-lucide="${item.icon}" class="w-[18px] h-[18px] shrink-0 ${
-                          isParentActive ? "text-blue-300" : "text-blue-300/80 group-hover:text-white"
+                          isParentActive
+                            ? isDark
+                              ? "text-blue-300"
+                              : "text-[#2563EB]"
+                            : isDark
+                            ? "text-blue-300/80 group-hover:text-white"
+                            : "text-slate-400 group-hover:text-[#2563EB]"
                         }"></i>
                         <span class="leading-snug text-left ${collapsed ? "lg:hidden" : ""}">${escapeHtml(item.label)}</span>
                       </span>
-                      <i data-lucide="${isExpanded ? "chevron-down" : "chevron-right"}" class="w-4 h-4 shrink-0 text-blue-300/70 transition-transform duration-200 ${collapsed ? "lg:hidden" : ""}"></i>
+                      <i data-lucide="${isExpanded ? "chevron-down" : "chevron-right"}" class="w-4 h-4 shrink-0 ${
+                        isDark ? "text-blue-300/70" : "text-slate-400"
+                      } transition-transform duration-200 ${collapsed ? "lg:hidden" : ""}"></i>
                       ${
                         collapsed
                           ? `<span class="hidden lg:block pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity fixed left-[84px] z-[100002] px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold shadow-lg border border-slate-700 whitespace-nowrap">
@@ -133,7 +175,7 @@ export function renderStaffShell(mainContentHtml) {
                     </button>
                     ${
                       isExpanded && !collapsed
-                        ? `<div class="pl-3 ml-2.5 border-l border-blue-800/60 space-y-1 sapa-submenu-anim">
+                        ? `<div class="pl-3 ml-2.5 border-l ${isDark ? "border-blue-800/60" : "border-slate-200"} space-y-1 sapa-submenu-anim">
                             ${item.children
                               .map((sub) => {
                                 const subActive = activeChild && activeChild.id === sub.id;
@@ -142,9 +184,13 @@ export function renderStaffShell(mainContentHtml) {
                                     class="w-full text-left px-2.5 py-1.5 rounded-lg text-[12px] leading-snug font-medium transition-colors duration-150 flex items-center gap-2 ${
                                       subActive
                                         ? "bg-[#2563EB] text-white font-semibold shadow-xs"
-                                        : "text-slate-300 hover:bg-white/10 hover:text-white"
+                                        : isDark
+                                        ? "text-slate-300 hover:bg-white/10 hover:text-white"
+                                        : "text-slate-600 hover:bg-slate-200/70 hover:text-[#0B192C]"
                                     }">
-                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 ${subActive ? "bg-white" : "bg-blue-400/50"}"></span>
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 ${
+                                      subActive ? "bg-white" : isDark ? "bg-blue-400/50" : "bg-slate-300"
+                                    }"></span>
                                     <span class="break-words">${escapeHtml(sub.label)}</span>
                                   </button>
                                 `;
@@ -161,9 +207,13 @@ export function renderStaffShell(mainContentHtml) {
         </nav>
 
         <!-- STICKY BOTTOM FOOTER: IDENTITAS AKUN & TOMBOL KELUAR -->
-        <div class="shrink-0 p-3 border-t border-blue-900/50 bg-[#081220]/95 space-y-2.5">
+        <div class="shrink-0 p-3 border-t ${
+          isDark ? "border-blue-900/50 bg-[#081220]/95" : "border-slate-200/80 bg-slate-100/80"
+        } space-y-2.5">
           <div title="${escapeHtml(prof.nama_lengkap)} — ${escapeHtml(roleDisplay)}"
-            class="p-2.5 rounded-2xl bg-white/[0.06] border border-blue-800/40 flex items-center ${
+            class="p-2.5 rounded-2xl ${
+              isDark ? "bg-white/[0.06] border border-blue-800/40" : "bg-white border border-slate-200/90 shadow-2xs"
+            } flex items-center ${
               collapsed ? "gap-2.5 lg:justify-center lg:p-2" : "gap-3"
             }">
             <div class="relative shrink-0">
@@ -174,23 +224,29 @@ export function renderStaffShell(mainContentHtml) {
                       ${escapeHtml(initials)}
                     </div>`
               }
-              <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#081220]" title="Sedang Aktif"></span>
+              <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ${
+                isDark ? "ring-[#081220]" : "ring-white"
+              }" title="Sedang Aktif"></span>
             </div>
             <div class="min-w-0 flex-1 ${collapsed ? "lg:hidden" : ""}">
-              <div class="text-xs font-bold text-white truncate leading-tight">${escapeHtml(prof.nama_lengkap)}</div>
-              <div class="text-[11px] text-blue-300 truncate mt-0.5 font-medium">${escapeHtml(roleDisplay)}</div>
+              <div class="text-xs font-bold ${isDark ? "text-white" : "text-slate-900"} truncate leading-tight">${escapeHtml(prof.nama_lengkap)}</div>
+              <div class="text-[11px] ${isDark ? "text-blue-300" : "text-slate-500"} truncate mt-0.5 font-medium">${escapeHtml(roleDisplay)}</div>
             </div>
           </div>
 
           <button type="button" id="btn-logout-staff" title="Keluar Aplikasi"
             class="w-full min-h-[40px] ${
               collapsed ? "px-3 lg:px-0 lg:justify-center" : "px-3.5"
-            } py-2 rounded-xl bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-semibold flex items-center justify-center gap-2 transition">
+            } py-2 rounded-xl ${
+              isDark
+                ? "bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30"
+                : "bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200"
+            } text-xs font-semibold flex items-center justify-center gap-2 transition">
             <i data-lucide="log-out" class="w-4 h-4 shrink-0"></i>
             <span class="${collapsed ? "lg:hidden" : ""}">Keluar Aplikasi</span>
           </button>
 
-          <div class="text-[10px] text-center text-slate-400/90 font-medium truncate ${collapsed ? "lg:hidden" : ""}">
+          <div class="text-[10px] text-center ${isDark ? "text-slate-400/90" : "text-slate-400"} font-medium truncate ${collapsed ? "lg:hidden" : ""}">
             ${escapeHtml(COPYRIGHT_TEXT)}
           </div>
         </div>
@@ -232,33 +288,43 @@ export function renderStaffShell(mainContentHtml) {
                 }
               }
               const syncTitle = state.syncing
-                ? "Sedang menyinkronkan data dengan server SAPA..."
-                : `Terakhir sinkron: ${syncTimeLabel}. Klik untuk memperbarui data.`;
-              const btnStyle = state.syncJustCompleted
+                ? "Sedang menyinkronkan data otomatis dengan server SAPA..."
+                : `Sinkronisasi otomatis aktif • Terakhir diperbarui: ${syncTimeLabel}. Klik untuk sinkronisasi manual.`;
+              const btnStyle = state.syncing
+                ? "bg-amber-500/15 text-amber-700 border border-amber-300/70"
+                : state.syncJustCompleted
                 ? "bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-500/40"
-                : "bg-[#0B192C] hover:bg-[#2563EB] text-white border border-transparent";
+                : isDark
+                ? "bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-500/30"
+                : "bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/90";
               const dotHtml = state.syncing
                 ? `<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0"></span>`
                 : state.syncJustCompleted
                 ? `<span class="w-2 h-2 rounded-full bg-emerald-200 shrink-0"></span>`
-                : `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" title="Terhubung Real-Time"></span>`;
+                : `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" title="Auto-Sync Aktif"></span>`;
               const iconName = state.syncJustCompleted ? "check-circle-2" : "refresh-cw";
               const labelDesktop = state.syncing
                 ? "Menyinkronkan..."
                 : state.syncJustCompleted
                 ? "Tersinkron"
-                : "Sinkron Data";
-              const labelMobile = state.syncing ? "..." : state.syncJustCompleted ? "OK" : "Sinkron";
+                : "Tersinkron Otomatis";
+              const labelMobile = state.syncing ? "..." : state.syncJustCompleted ? "OK" : "Auto-Sync";
               return `
-                <button type="button" id="btn-sync-now" ${state.syncing ? "disabled" : ""} aria-label="Sinkron Data Server" title="${escapeHtml(syncTitle)}"
-                  class="min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl ${btnStyle} disabled:opacity-75 text-xs font-bold inline-flex items-center gap-2 shadow-xs transition">
+                <button type="button" id="btn-sync-now" ${state.syncing ? "disabled" : ""} aria-label="Status Sinkronisasi Otomatis" title="${escapeHtml(syncTitle)}"
+                  class="min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl ${btnStyle} disabled:opacity-75 text-xs font-bold inline-flex items-center gap-2 shadow-2xs transition">
                   ${dotHtml}
-                  <i data-lucide="${iconName}" class="w-4 h-4 ${state.syncing ? "animate-spin" : ""}"></i>
+                  <i data-lucide="${iconName}" class="w-3.5 h-3.5 ${state.syncing ? "animate-spin" : ""}"></i>
                   <span class="hidden sm:inline">${labelDesktop}</span>
                   <span class="sm:hidden">${labelMobile}</span>
                   ${
                     !state.syncing && state.lastSyncAt
-                      ? `<span class="hidden xl:inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-white/15 text-blue-100">${escapeHtml(syncTimeLabel)}</span>`
+                      ? `<span class="hidden xl:inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
+                          state.syncJustCompleted
+                            ? "bg-white/20 text-white"
+                            : isDark
+                            ? "bg-emerald-500/20 text-emerald-200"
+                            : "bg-emerald-200/60 text-emerald-900"
+                        }">${escapeHtml(syncTimeLabel)}</span>`
                       : ""
                   }
                 </button>
@@ -384,12 +450,32 @@ export function bindStaffShellEvents() {
   document.querySelectorAll("[data-toggle-group]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const gid = btn.getAttribute("data-toggle-group");
-      if (state.sidebarCollapsed) {
-        navigateTo(gid);
+      const firstChildId = btn.getAttribute("data-first-child");
+      if (state.sidebarCollapsed && window.innerWidth >= 1024) {
+        state.sidebarCollapsed = false;
+        localStorage.setItem("sapa_sidebar_collapsed_v1", "false");
+        state.expandedSidebarGroups[gid] = true;
+        if (firstChildId) {
+          navigateTo(firstChildId);
+          return;
+        }
+        triggerRender();
         return;
       }
-      state.expandedSidebarGroups[gid] = !state.expandedSidebarGroups[gid];
-      triggerRender();
+      const navItems = getNavItemsForProfile(state.session.profile);
+      const { parent: activeParent } = resolveActiveNavInfo(navItems, state.activeMenu);
+      const isCurrentlyInGroup = activeParent?.id === gid;
+
+      if (!isCurrentlyInGroup) {
+        state.expandedSidebarGroups[gid] = true;
+        if (firstChildId) {
+          navigateTo(firstChildId);
+          return;
+        }
+      } else {
+        state.expandedSidebarGroups[gid] = !state.expandedSidebarGroups[gid];
+        triggerRender();
+      }
     });
   });
 
