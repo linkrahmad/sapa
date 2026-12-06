@@ -437,6 +437,35 @@ body.sapa-dark .text-emerald-800 {
   color: #6ee7b7 !important;
 }
 
+body.sapa-dark .bg-rose-50,
+body.sapa-dark .bg-rose-50\/70,
+body.sapa-dark .bg-rose-100 {
+  background-color: rgba(244, 63, 94, 0.16) !important;
+}
+
+body.sapa-dark .border-rose-200,
+body.sapa-dark .border-rose-200\/90 {
+  border-color: rgba(251, 113, 133, 0.38) !important;
+}
+
+body.sapa-dark .text-rose-700,
+body.sapa-dark .text-rose-600 {
+  color: #fda4af !important;
+}
+
+body.sapa-dark .bg-amber-50,
+body.sapa-dark .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+}
+
+body.sapa-dark .border-amber-200 {
+  border-color: rgba(251, 191, 36, 0.35) !important;
+}
+
+body.sapa-dark .text-amber-700 {
+  color: #fcd34d !important;
+}
+
 body.sapa-dark .text-slate-900,
 body.sapa-dark .text-slate-800,
 body.sapa-dark .text-\[\#0B192C\] {
