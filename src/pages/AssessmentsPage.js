@@ -9,6 +9,51 @@ import { fetchAllData } from "../services/dataService.js";
 import { uploadImageToStorage } from "../services/imageService.js";
 import { exportQuestionsExcel } from "../services/exportService.js";
 
+function hasMeaningfulHtmlContent(html) {
+  const raw = String(html || "");
+  const stripped = raw
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .trim();
+  return stripped.length > 0 || /<(img|audio|video|iframe|svg)\b/i.test(raw);
+}
+
+function getReusableStimulusList(currentAsmId) {
+  const seen = new Set();
+  const list = [];
+  const allAsmsMap = new Map((state.data.assessments || []).map((a) => [String(a.id), a]));
+  const sortedQs = [...(state.data.questions || [])].sort((a, b) => {
+    const aCur = String(a.assessment_id) === String(currentAsmId) ? 0 : 1;
+    const bCur = String(b.assessment_id) === String(currentAsmId) ? 0 : 1;
+    return aCur - bCur;
+  });
+
+  sortedQs.forEach((q) => {
+    const hasText = hasMeaningfulHtmlContent(q.stimulus_bacaan);
+    const imgUrl = String(q.stimulus_img_url || "").trim();
+    if (!hasText && !imgUrl) return;
+    const plain = String(q.stimulus_bacaan || "")
+      .replace(/<[^>]*>/g, " ")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const dedupKey = `${plain.slice(0, 120)}||${imgUrl}`;
+    if (seen.has(dedupKey)) return;
+    seen.add(dedupKey);
+    const asmObj = allAsmsMap.get(String(q.assessment_id));
+    const prefix = String(q.assessment_id) === String(currentAsmId) ? "[Paket Ini]" : `[${asmObj?.judul || "Paket Lain"}]`;
+    const preview = plain ? (plain.length > 65 ? plain.slice(0, 65) + "..." : plain) : "(Gambar Stimulus)";
+    list.push({
+      id: String(q.id),
+      label: `${prefix} ${preview}`,
+      stimulusBacaan: q.stimulus_bacaan || "",
+      stimulusImgUrl: imgUrl,
+      stimulusGroup: q.stimulus_group || `stim_${q.id}`
+    });
+  });
+  return list;
+}
+
 function renderRichTextToolbar(targetId) {
   const btns = [
     { cmd: "bold", label: "B", title: "Tebal (Bold)", cls: "font-extrabold" },
@@ -197,7 +242,12 @@ function renderAssessmentDetailWorkspacePage() {
     .filter((q) => String(q.assessment_id) === String(asm.id))
     .sort((a, b) => Number(a.urutan || 0) - Number(b.urutan || 0));
 
-  const totalPoin = questions.reduce((acc, q) => acc + Number(q.poin || 0), 0);
+  if (state.modals.questionModal?.open) {
+    return renderQuestionFullPageEditor(asm, questions);
+  }
+
+  const totalPoin = Math.round(questions.reduce((acc, q) => acc + Number(q.poin || 0), 0) * 100) / 100;
+  const isWeightExact100 = Math.abs(totalPoin - 100) < 0.01;
 
   return `
     <div class="space-y-5">
@@ -209,12 +259,29 @@ function renderAssessmentDetailWorkspacePage() {
             </button>
             <div>
               <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-lg bg-blue-50 text-[#0B192C] text-[11px] font-bold">${escapeHtml(asm.mata_pelajaran)}</span>
+                <span class="px-2.5 py-0.5 rounded-lg bg-blue-50 text-[#0B192C] border border-blue-200/70 text-[11px] font-bold">${escapeHtml(asm.mata_pelajaran)}</span>
                 <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-semibold">${escapeHtml(asm.kelas_target || "Semua Kelas")}</span>
-                <span class="px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-800 text-[11px] font-semibold">KKTP ${asm.kktp || 75}</span>
+                <span class="px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200/80 text-[11px] font-semibold">KKTP ${asm.kktp || 75}</span>
               </div>
               <h2 class="text-lg font-extrabold text-[#0B192C] mt-1">${escapeHtml(asm.judul)}</h2>
-              <p class="text-xs text-slate-500">${questions.length} Butir Soal &bull; Total Bobot ${totalPoin} Poin &bull; Durasi ${asm.durasi || 60} Menit</p>
+              <div class="flex flex-wrap items-center gap-2 mt-2">
+                <span class="sapa-badge-nowrap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200/80 text-xs font-bold">
+                  <i data-lucide="list-ordered" class="w-3.5 h-3.5"></i>
+                  <span>${questions.length} Butir Soal</span>
+                </span>
+                <span class="sapa-badge-nowrap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${
+                  isWeightExact100
+                    ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                    : "bg-amber-50 text-amber-800 border border-amber-200"
+                } text-xs font-bold">
+                  <i data-lucide="${isWeightExact100 ? "check-circle-2" : "scale"}" class="w-3.5 h-3.5"></i>
+                  <span>Total Bobot ${totalPoin} Poin</span>
+                </span>
+                <span class="sapa-badge-nowrap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200/80 text-xs font-bold">
+                  <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                  <span>Durasi ${asm.durasi || 60} Menit</span>
+                </span>
+              </div>
             </div>
           </div>
 
@@ -277,15 +344,16 @@ function renderAssessmentDetailWorkspacePage() {
                         </div>
                       </div>
 
-                      ${
-                        q.stimulus_bacaan || q.stimulus_img_url
-                          ? `<div class="p-3 rounded-xl bg-blue-50/60 border border-blue-100 text-xs text-slate-700 space-y-2">
-                              <div class="font-bold text-blue-900">Stimulus / Bacaan:</div>
-                              ${q.stimulus_bacaan ? `<div class="prose prose-sm max-w-none">${q.stimulus_bacaan}</div>` : ""}
-                              ${q.stimulus_img_url ? `<img src="${escapeHtml(q.stimulus_img_url)}" class="max-h-40 rounded-lg border border-slate-200" />` : ""}
-                            </div>`
-                          : ""
-                      }
+                      ${(() => {
+                        const hasStimText = hasMeaningfulHtmlContent(q.stimulus_bacaan);
+                        const hasStimImg = Boolean(String(q.stimulus_img_url || "").trim());
+                        if (!hasStimText && !hasStimImg) return "";
+                        return `<div class="p-3 rounded-xl bg-blue-50/60 border border-blue-100 text-xs text-slate-700 space-y-2">
+                          <div class="font-bold text-blue-900">Stimulus / Bacaan:</div>
+                          ${hasStimText ? `<div class="prose prose-sm max-w-none">${q.stimulus_bacaan}</div>` : ""}
+                          ${hasStimImg ? `<img src="${escapeHtml(q.stimulus_img_url)}" class="max-h-40 rounded-lg border border-slate-200" />` : ""}
+                        </div>`;
+                      })()}
 
                       <div class="text-sm text-slate-900 leading-relaxed">${q.pertanyaan || ""}</div>
                       ${q.gambar_url ? `<img src="${escapeHtml(q.gambar_url)}" class="max-h-48 rounded-xl border border-slate-200" />` : ""}
@@ -458,190 +526,305 @@ export function renderAssessmentModals() {
     `;
   }
 
-  if (state.modals.questionModal?.open) {
-    html += renderQuestionModalHtml();
-  }
-
   return html;
 }
 
-function renderQuestionModalHtml() {
+function renderQuestionFullPageEditor(asm, questions) {
   const qm = state.modals.questionModal;
   const tipe = qm.tipe || "PG";
   const pgkKeys = String(qm.kunci || "").split(",").map((s) => s.trim().toUpperCase());
+  const existingIdx = qm.editId ? questions.findIndex((x) => String(x.id) === String(qm.editId)) : -1;
+  const questionNo = existingIdx >= 0 ? existingIdx + 1 : questions.length + 1;
+
+  const otherPoints = questions
+    .filter((q) => !qm.editId || String(q.id) !== String(qm.editId))
+    .reduce((acc, q) => acc + Number(q.poin || 0), 0);
+  const currentTotalPoin = Math.round((otherPoints + Number(qm.poin || 0)) * 100) / 100;
+  const remainingTo100 = Math.round((100 - currentTotalPoin) * 100) / 100;
+  const reusableStimuli = getReusableStimulusList(asm.id);
+  const qBadge = formatQuestionTypeBadge(tipe);
 
   return `
-    <div class="fixed inset-0 z-[100025] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-      <form id="form-save-question" class="bg-white rounded-2xl max-w-3xl w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-200 my-auto max-h-[92vh] overflow-y-auto">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h3 class="text-base font-extrabold text-[#0B192C]">${qm.editId ? "Edit Butir Soal" : "Tambah Butir Soal"}</h3>
-          <button type="button" id="btn-close-question-modal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
-            <i data-lucide="x" class="w-4 h-4"></i>
+    <div class="space-y-5 sapa-page-enter">
+      <!-- HEADER HALAMAN PENUH EDITOR SOAL -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" id="btn-close-question-modal" title="Kembali ke Daftar Soal"
+            class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-2 transition shrink-0">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Kembali ke Daftar Soal</span>
           </button>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="sm:col-span-2">
-            <label class="block text-xs font-bold text-slate-700 mb-1">Tipe Soal</label>
-            <select id="input-q-tipe" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
-              ${QUESTION_TYPES.map((t) => `<option value="${t.code}" ${tipe === t.code ? "selected" : ""}>${t.code} — ${t.label}</option>`).join("")}
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Bobot / Poin</label>
-            <input type="number" id="input-q-poin" min="1" step="0.5" value="${qm.poin || 2}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-lg bg-blue-50 text-[#0B192C] border border-blue-200/70 text-[11px] font-bold">${escapeHtml(asm.mata_pelajaran)}</span>
+              <span class="text-xs text-slate-500 truncate">${escapeHtml(asm.judul)}</span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-[#0B192C] mt-0.5">
+              ${qm.editId ? `Edit Butir Soal No. ${questionNo}` : `Tambah Butir Soal No. ${questionNo}`}
+            </h2>
           </div>
         </div>
+        <span class="sapa-badge-nowrap px-3 py-1.5 rounded-xl border text-xs font-bold ${qBadge.cls}">
+          ${qBadge.code} — ${qBadge.label}
+        </span>
+      </div>
 
-        <!-- STIMULUS / BACAAN + GAMBAR STIMULUS -->
-        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-bold text-slate-700">Stimulus / Teks Bacaan (Opsional)</label>
-            <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-bold">
-              Unggah Gambar Stimulus
-              <input type="file" id="input-q-stimulus-img" accept="image/*" class="hidden" />
-            </label>
+      <form id="form-save-question" class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <!-- KOLOM UTAMA (KIRI - LEGA & TERSTRUKTUR) -->
+        <div class="xl:col-span-8 space-y-5">
+          <!-- TIPE SOAL & BOBOT POIN -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Tipe Soal</label>
+                <select id="input-q-tipe" class="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
+                  ${QUESTION_TYPES.map((t) => `<option value="${t.code}" ${tipe === t.code ? "selected" : ""}>${t.code} — ${t.label}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Bobot / Poin</label>
+                <input type="number" id="input-q-poin" min="0.5" step="0.5" value="${qm.poin || 2}" class="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+              </div>
+            </div>
           </div>
-          ${renderRichTextToolbar("rte-q-stimulus")}
-          <div id="rte-q-stimulus" contenteditable="true" class="sapa-rte-editor !min-h-[70px]">${qm.stimulusBacaan || ""}</div>
-          ${
-            qm.stimulusImgUrl
-              ? `<div class="flex items-center gap-3">
-                  <img src="${escapeHtml(qm.stimulusImgUrl)}" class="max-h-28 rounded-lg border border-slate-200" />
-                  <button type="button" id="btn-remove-stimulus-img" class="text-xs font-bold text-rose-600">Hapus Gambar</button>
-                </div>`
-              : ""
-          }
-        </div>
 
-        <!-- PERTANYAAN (EDITOR TEKS KAYA BERGAYA MS WORD) -->
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="text-xs font-bold text-slate-700">Pertanyaan / Lembar Kerja Soal</label>
-            <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-bold">
-              Unggah Gambar Soal
-              <input type="file" id="input-q-image" accept="image/*" class="hidden" />
-            </label>
-          </div>
-          ${renderRichTextToolbar("rte-q-pertanyaan")}
-          <div id="rte-q-pertanyaan" contenteditable="true" class="sapa-rte-editor">${qm.pertanyaan || ""}</div>
-          ${
-            qm.uploadedImageUrl || qm.gambarUrl
-              ? `<div class="mt-2 flex items-center gap-3">
-                  <img src="${escapeHtml(qm.uploadedImageUrl || qm.gambarUrl)}" class="max-h-32 rounded-xl border border-slate-200" />
-                  <button type="button" id="btn-remove-q-img" class="text-xs font-bold text-rose-600">Hapus Gambar Soal</button>
-                </div>`
-              : ""
-          }
-        </div>
+          <!-- STIMULUS / TEKS BACAAN (OPSIONAL + REUSABLE STIMULUS) -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <label class="text-sm font-extrabold text-[#0B192C]">Stimulus / Teks Bacaan (Opsional)</label>
+                <p class="text-[11px] text-slate-500">Kelompok soal yang memakai stimulus sama tidak akan diacak urutannya saat ujian.</p>
+              </div>
+              <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 text-xs font-bold inline-flex items-center gap-1.5 transition">
+                <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                <span>Unggah Gambar Stimulus</span>
+                <input type="file" id="input-q-stimulus-img" accept="image/*" class="hidden" />
+              </label>
+            </div>
 
-        <!-- AREA JAWABAN SESUAI TIPE SOAL -->
-        ${
-          tipe === "PG" || tipe === "PGK"
-            ? `
-          <div class="space-y-3">
             ${
-              tipe === "PGK"
-                ? `<div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Skema Penilaian PGK</label>
-                    <select id="input-q-pgk-mode" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
-                      <option value="proporsional" ${qm.pgkScoringMode === "proporsional" ? "selected" : ""}>Proporsional (Sebagian benar tetap dapat poin)</option>
-                      <option value="semua_benar" ${qm.pgkScoringMode === "semua_benar" ? "selected" : ""}>Semua Benar (Harus tepat seluruhnya)</option>
-                      <option value="penalti" ${qm.pgkScoringMode === "penalti" ? "selected" : ""}>Penalti (Salah mengurangi nilai benar)</option>
+              reusableStimuli.length > 0
+                ? `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center gap-2">
+                    <span class="text-xs font-bold text-slate-700 shrink-0 inline-flex items-center gap-1.5">
+                      <i data-lucide="copy" class="w-3.5 h-3.5 text-[#2563EB]"></i>
+                      <span>Gunakan Stimulus Sebelumnya:</span>
+                    </span>
+                    <select id="select-reuse-stimulus" class="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-medium">
+                      <option value="">-- Pilih teks bacaan / stimulus yang sudah ada --</option>
+                      ${reusableStimuli.map((st) => `<option value="${escapeHtml(st.id)}">${escapeHtml(st.label)}</option>`).join("")}
                     </select>
                   </div>`
                 : ""
             }
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              ${["A", "B", "C", "D"]
-                .map((opt) => {
-                  const val = qm[`opsi${opt}`] || "";
-                  const imgVal = qm[`opsiImg${opt}`] || "";
-                  const checked = tipe === "PG" ? qm.kunci === opt : pgkKeys.includes(opt);
-                  return `
-                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
-                      <div class="flex items-center justify-between">
-                        <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-                          <input type="${tipe === "PG" ? "radio" : "checkbox"}" name="q-kunci-opt" value="${opt}" ${checked ? "checked" : ""} />
-                          <span>Opsi ${opt} (Kunci)</span>
-                        </label>
-                        <label class="cursor-pointer text-[11px] font-semibold text-blue-600">
-                          + Gambar
-                          <input type="file" data-opt-img-input="${opt}" accept="image/*" class="hidden" />
-                        </label>
-                      </div>
-                      <input type="text" id="input-q-opsi-${opt}" value="${escapeHtml(val)}" placeholder="Teks pilihan ${opt}..."
-                        class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
-                      ${imgVal ? `<img src="${escapeHtml(imgVal)}" class="max-h-20 rounded-lg border border-slate-200" />` : ""}
-                    </div>`;
-                })
-                .join("")}
+
+            ${renderRichTextToolbar("rte-q-stimulus")}
+            <div id="rte-q-stimulus" contenteditable="true" class="sapa-rte-editor !min-h-[105px]">${qm.stimulusBacaan || ""}</div>
+            ${
+              qm.stimulusImgUrl
+                ? `<div class="flex items-center gap-3 pt-1">
+                    <img src="${escapeHtml(qm.stimulusImgUrl)}" class="max-h-36 rounded-xl border border-slate-200" />
+                    <button type="button" id="btn-remove-stimulus-img" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">Hapus Gambar</button>
+                  </div>`
+                : ""
+            }
+          </div>
+
+          <!-- PERTANYAAN/SOAL -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="text-sm font-extrabold text-[#0B192C]">Pertanyaan/Soal</label>
+              <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 text-xs font-bold inline-flex items-center gap-1.5 transition">
+                <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                <span>Unggah Gambar Soal</span>
+                <input type="file" id="input-q-image" accept="image/*" class="hidden" />
+              </label>
             </div>
-          </div>`
-            : tipe === "BS"
-            ? `
-          <div class="space-y-2.5 p-3.5 rounded-2xl bg-purple-50/60 border border-purple-200">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-purple-900">Daftar Pernyataan Benar / Salah (Bisa lebih dari 1 butir)</span>
-              <button type="button" id="btn-add-bs-item" class="px-2.5 py-1 rounded-lg bg-purple-600 text-white text-[11px] font-bold">+ Tambah Pernyataan</button>
-            </div>
-            ${(qm.bsItems || [{ pernyataan: "", kunci: "B" }])
-              .map(
-                (item, idx) => `
-              <div class="flex items-center gap-2">
-                <input type="text" data-bs-text="${idx}" value="${escapeHtml(item.pernyataan)}" placeholder="Pernyataan ${idx + 1}..."
-                  class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs" />
-                <select data-bs-key="${idx}" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
-                  <option value="B" ${item.kunci === "B" ? "selected" : ""}>Benar</option>
-                  <option value="S" ${item.kunci === "S" ? "selected" : ""}>Salah</option>
-                </select>
+            ${renderRichTextToolbar("rte-q-pertanyaan")}
+            <div id="rte-q-pertanyaan" contenteditable="true" class="sapa-rte-editor !min-h-[140px]">${qm.pertanyaan || ""}</div>
+            ${
+              qm.uploadedImageUrl || qm.gambarUrl
+                ? `<div class="mt-2 flex items-center gap-3">
+                    <img src="${escapeHtml(qm.uploadedImageUrl || qm.gambarUrl)}" class="max-h-40 rounded-xl border border-slate-200" />
+                    <button type="button" id="btn-remove-q-img" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">Hapus Gambar Soal</button>
+                  </div>`
+                : ""
+            }
+          </div>
+
+          <!-- AREA OPSI JAWABAN & KUNCI -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
+            <div class="text-sm font-extrabold text-[#0B192C]">Opsi &amp; Kunci Jawaban</div>
+            ${
+              tipe === "PG" || tipe === "PGK"
+                ? `
+              <div class="space-y-3">
                 ${
-                  (qm.bsItems || []).length > 1
-                    ? `<button type="button" data-del-bs="${idx}" class="px-2 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">✕</button>`
+                  tipe === "PGK"
+                    ? `<div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Skema Penilaian PGK</label>
+                        <select id="input-q-pgk-mode" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
+                          <option value="proporsional" ${qm.pgkScoringMode === "proporsional" ? "selected" : ""}>Proporsional (Sebagian benar tetap dapat poin)</option>
+                          <option value="semua_benar" ${qm.pgkScoringMode === "semua_benar" ? "selected" : ""}>Semua Benar (Harus tepat seluruhnya)</option>
+                          <option value="penalti" ${qm.pgkScoringMode === "penalti" ? "selected" : ""}>Penalti (Salah mengurangi nilai benar)</option>
+                        </select>
+                      </div>`
                     : ""
                 }
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  ${["A", "B", "C", "D"]
+                    .map((opt) => {
+                      const val = qm[`opsi${opt}`] || "";
+                      const imgVal = qm[`opsiImg${opt}`] || "";
+                      const checked = tipe === "PG" ? qm.kunci === opt : pgkKeys.includes(opt);
+                      return `
+                        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                          <div class="flex items-center justify-between">
+                            <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                              <input type="${tipe === "PG" ? "radio" : "checkbox"}" name="q-kunci-opt" value="${opt}" ${checked ? "checked" : ""} />
+                              <span>Opsi ${opt} (Kunci)</span>
+                            </label>
+                            <label class="cursor-pointer text-[11px] font-semibold text-blue-600">
+                              + Gambar
+                              <input type="file" data-opt-img-input="${opt}" accept="image/*" class="hidden" />
+                            </label>
+                          </div>
+                          <input type="text" id="input-q-opsi-${opt}" value="${escapeHtml(val)}" placeholder="Teks pilihan ${opt}..."
+                            class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs" />
+                          ${imgVal ? `<img src="${escapeHtml(imgVal)}" class="max-h-24 rounded-lg border border-slate-200" />` : ""}
+                        </div>`;
+                    })
+                    .join("")}
+                </div>
               </div>`
-              )
-              .join("")}
-          </div>`
-            : tipe === "ISIAN"
-            ? `
-          <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
-            <label class="block text-xs font-bold text-amber-900">Kunci Jawaban Isian Singkat (Pisahkan alternatif jawaban dengan tanda | atau koma)</label>
-            <input type="text" id="input-q-isian-key" required value="${escapeHtml(qm.kunci)}" placeholder="Contoh: Banda Aceh|Kota Banda Aceh"
-              class="w-full px-3.5 py-2 rounded-xl border border-amber-300 bg-white text-sm font-semibold" />
-            <p class="text-[11px] text-amber-800">Penilaian otomatis mengabaikan huruf besar/kecil (case-insensitive).</p>
-          </div>`
-            : `
-          <div class="space-y-2.5 p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-emerald-900">Daftar Pasangan Menjodohkan (Bisa lebih dari 1 butir)</span>
-              <button type="button" id="btn-add-jodoh-item" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">+ Tambah Pasangan</button>
-            </div>
-            ${(qm.jodohItems || [{ kiri: "", kanan: "" }])
-              .map(
-                (item, idx) => `
-              <div class="grid grid-cols-1 sm:grid-cols-11 gap-2 items-center">
-                <input type="text" data-jodoh-left="${idx}" value="${escapeHtml(item.kiri)}" placeholder="Premis Kiri ${idx + 1}..."
-                  class="sm:col-span-5 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs" />
-                <div class="text-center text-xs font-bold text-emerald-700">→</div>
-                <input type="text" data-jodoh-right="${idx}" value="${escapeHtml(item.kanan)}" placeholder="Pasangan Kanan ${idx + 1}..."
-                  class="sm:col-span-4 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs" />
-                ${
-                  (qm.jodohItems || []).length > 1
-                    ? `<button type="button" data-del-jodoh="${idx}" class="px-2 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">✕</button>`
-                    : `<span></span>`
-                }
+                : tipe === "BS"
+                ? `
+              <div class="space-y-2.5 p-3.5 rounded-2xl bg-purple-50/60 border border-purple-200">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-purple-900">Daftar Pernyataan Benar / Salah (Bisa lebih dari 1 butir)</span>
+                  <button type="button" id="btn-add-bs-item" class="px-2.5 py-1 rounded-lg bg-purple-600 text-white text-[11px] font-bold">+ Tambah Pernyataan</button>
+                </div>
+                ${(qm.bsItems || [{ pernyataan: "", kunci: "B" }])
+                  .map(
+                    (item, idx) => `
+                  <div class="flex items-center gap-2">
+                    <input type="text" data-bs-text="${idx}" value="${escapeHtml(item.pernyataan)}" placeholder="Pernyataan ${idx + 1}..."
+                      class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs" />
+                    <select data-bs-key="${idx}" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+                      <option value="B" ${item.kunci === "B" ? "selected" : ""}>Benar</option>
+                      <option value="S" ${item.kunci === "S" ? "selected" : ""}>Salah</option>
+                    </select>
+                    ${
+                      (qm.bsItems || []).length > 1
+                        ? `<button type="button" data-del-bs="${idx}" class="px-2 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">✕</button>`
+                        : ""
+                    }
+                  </div>`
+                  )
+                  .join("")}
               </div>`
-              )
-              .join("")}
-          </div>`
-        }
-
-        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-          <button type="button" id="btn-cancel-question-modal" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Batal</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold">Simpan Butir Soal</button>
+                : tipe === "ISIAN"
+                ? `
+              <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
+                <label class="block text-xs font-bold text-amber-900">Kunci Jawaban Isian Singkat (Pisahkan alternatif jawaban dengan tanda | atau koma)</label>
+                <input type="text" id="input-q-isian-key" required value="${escapeHtml(qm.kunci)}" placeholder="Contoh: Banda Aceh|Kota Banda Aceh"
+                  class="w-full px-3.5 py-2 rounded-xl border border-amber-300 bg-white text-sm font-semibold" />
+                <p class="text-[11px] text-amber-800">Penilaian otomatis mengabaikan huruf besar/kecil (case-insensitive).</p>
+              </div>`
+                : `
+              <div class="space-y-2.5 p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-emerald-900">Daftar Pasangan Menjodohkan (Bisa lebih dari 1 butir)</span>
+                  <button type="button" id="btn-add-jodoh-item" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">+ Tambah Pasangan</button>
+                </div>
+                ${(qm.jodohItems || [{ kiri: "", kanan: "" }])
+                  .map(
+                    (item, idx) => `
+                  <div class="grid grid-cols-1 sm:grid-cols-11 gap-2 items-center">
+                    <input type="text" data-jodoh-left="${idx}" value="${escapeHtml(item.kiri)}" placeholder="Premis Kiri ${idx + 1}..."
+                      class="sm:col-span-5 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs" />
+                    <div class="text-center text-xs font-bold text-emerald-700">→</div>
+                    <input type="text" data-jodoh-right="${idx}" value="${escapeHtml(item.kanan)}" placeholder="Pasangan Kanan ${idx + 1}..."
+                      class="sm:col-span-4 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs" />
+                    ${
+                      (qm.jodohItems || []).length > 1
+                        ? `<button type="button" data-del-jodoh="${idx}" class="px-2 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">✕</button>`
+                        : `<span></span>`
+                    }
+                  </div>`
+                  )
+                  .join("")}
+              </div>`
+            }
+          </div>
         </div>
+
+        <!-- PANEL SAMPING (KANAN - PROGRES BOBOT, PRATINJAU MURID, & AKSI SIMPAN) -->
+        <aside class="xl:col-span-4 space-y-4 xl:sticky xl:top-24">
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Progres Bobot Paket</h3>
+            <div class="flex items-baseline justify-between">
+              <span class="text-2xl font-extrabold text-[#0B192C] sapa-tabular">${currentTotalPoin}</span>
+              <span class="text-xs font-bold ${
+                remainingTo100 === 0 ? "text-emerald-600" : remainingTo100 > 0 ? "text-amber-600" : "text-rose-600"
+              }">
+                ${
+                  remainingTo100 === 0
+                    ? "Pas 100 Poin"
+                    : remainingTo100 > 0
+                    ? `Sisa ${remainingTo100} Poin ke 100`
+                    : `Lebih ${Math.abs(remainingTo100)} Poin`
+                }
+              </span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div class="h-full rounded-full transition-all ${
+                remainingTo100 === 0 ? "bg-emerald-500" : remainingTo100 > 0 ? "bg-amber-500" : "bg-rose-500"
+              }" style="width: ${Math.min(100, Math.max(0, currentTotalPoin))}%"></div>
+            </div>
+            <p class="text-[11px] text-slate-500">Skala nilai akhir murid otomatis dikonversi ke rentang 0–100.</p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Pratinjau Tampilan Murid</h3>
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-[#0B192C] text-white font-bold text-[10px]">Soal No. ${questionNo}</span>
+                <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${qBadge.cls}">${qBadge.label}</span>
+              </div>
+              ${
+                hasMeaningfulHtmlContent(qm.stimulusBacaan) || qm.stimulusImgUrl
+                  ? `<div class="p-2 rounded-lg bg-blue-50/70 border border-blue-200/70 text-[11px] text-slate-700 line-clamp-3">
+                      ${hasMeaningfulHtmlContent(qm.stimulusBacaan) ? qm.stimulusBacaan : "(Gambar Stimulus Terpasang)"}
+                    </div>`
+                  : ""
+              }
+              <div class="text-slate-800 leading-relaxed line-clamp-4">
+                ${hasMeaningfulHtmlContent(qm.pertanyaan) ? qm.pertanyaan : `<span class="text-slate-400 italic">Tulis pertanyaan di sebelah kiri...</span>`}
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-2.5">
+            <button type="submit" id="btn-save-question-only"
+              class="w-full py-2.5 px-4 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2 shadow-xs transition">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span>Simpan Butir Soal</span>
+            </button>
+            ${
+              !qm.editId
+                ? `<button type="button" id="btn-save-and-next-question"
+                    class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2 shadow-xs transition">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>Simpan &amp; Tambah Soal Berikutnya</span>
+                  </button>`
+                : ""
+            }
+            <button type="button" id="btn-cancel-question-modal"
+              class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+              Batal
+            </button>
+          </div>
+        </aside>
       </form>
     </div>
   `;
@@ -1015,6 +1198,7 @@ export function bindAssessmentsEvents() {
       tipe: "PG",
       stimulusBacaan: "",
       stimulusImgUrl: "",
+      stimulusGroup: "",
       pertanyaan: "",
       opsiA: "",
       opsiB: "",
@@ -1046,6 +1230,7 @@ export function bindAssessmentsEvents() {
         tipe: q.tipe || "PG",
         stimulusBacaan: q.stimulus_bacaan || "",
         stimulusImgUrl: q.stimulus_img_url || "",
+        stimulusGroup: q.stimulus_group || "",
         pertanyaan: q.pertanyaan || "",
         opsiA: q.opsi_a || "",
         opsiB: q.opsi_b || "",
@@ -1129,6 +1314,21 @@ export function bindAssessmentsEvents() {
     syncQuestionModalDom();
     state.modals.questionModal.tipe = e.target.value;
     triggerRender();
+  });
+
+  document.getElementById("select-reuse-stimulus")?.addEventListener("change", (e) => {
+    const selectedId = e.target.value;
+    if (!selectedId) return;
+    syncQuestionModalDom();
+    const stimuli = getReusableStimulusList(state.filters.selectedAssessmentId);
+    const chosen = stimuli.find((s) => s.id === String(selectedId));
+    if (chosen) {
+      state.modals.questionModal.stimulusBacaan = chosen.stimulusBacaan;
+      state.modals.questionModal.stimulusImgUrl = chosen.stimulusImgUrl;
+      state.modals.questionModal.stimulusGroup = chosen.stimulusGroup;
+      triggerRender();
+      showToast("Stimulus sebelumnya berhasil diterapkan ke soal ini.", "success");
+    }
   });
 
   document.getElementById("input-q-stimulus-img")?.addEventListener("change", async (e) => {
@@ -1216,8 +1416,16 @@ export function bindAssessmentsEvents() {
   document.getElementById("btn-close-question-modal")?.addEventListener("click", closeQ);
   document.getElementById("btn-cancel-question-modal")?.addEventListener("click", closeQ);
 
+  let saveAndAddNextFlag = false;
+  document.getElementById("btn-save-and-next-question")?.addEventListener("click", () => {
+    saveAndAddNextFlag = true;
+    document.getElementById("form-save-question")?.requestSubmit();
+  });
+
   document.getElementById("form-save-question")?.addEventListener("submit", async (e) => {
     e.preventDefault();
+    const shouldAddNext = saveAndAddNextFlag;
+    saveAndAddNextFlag = false;
     const supabaseClient = getSupabaseClient();
     const asmId = state.filters.selectedAssessmentId;
     if (!supabaseClient || !asmId) return;
@@ -1265,6 +1473,7 @@ export function bindAssessmentsEvents() {
       tipe,
       stimulus_bacaan: qm.stimulusBacaan || "",
       stimulus_img_url: qm.stimulusImgUrl || "",
+      stimulus_group: qm.stimulusGroup || "",
       pertanyaan: qm.pertanyaan || "",
       opsi_a: opsiA,
       opsi_b: opsiB,
@@ -1285,9 +1494,10 @@ export function bindAssessmentsEvents() {
       ? await supabaseClient.from("questions").update(payload).eq("id", qm.editId)
       : await supabaseClient.from("questions").insert([payload]);
 
-    if (error && /(opsi_json|stimulus_img_url)/i.test(String(error.message || ""))) {
+    if (error && /(opsi_json|stimulus_img_url|stimulus_group)/i.test(String(error.message || ""))) {
       delete payload.opsi_json;
       delete payload.stimulus_img_url;
+      delete payload.stimulus_group;
       const retry = qm.editId
         ? await supabaseClient.from("questions").update(payload).eq("id", qm.editId)
         : await supabaseClient.from("questions").insert([payload]);
@@ -1298,8 +1508,38 @@ export function bindAssessmentsEvents() {
       showToast("Gagal menyimpan soal: " + error.message, "error");
       return;
     }
-    state.modals.questionModal.open = false;
-    await fetchAllData(false);
-    showToast("Butir soal berhasil disimpan.", "success");
+
+    if (shouldAddNext) {
+      state.modals.questionModal = {
+        open: true,
+        editId: null,
+        tipe: "PG",
+        stimulusBacaan: "",
+        stimulusImgUrl: "",
+        stimulusGroup: "",
+        pertanyaan: "",
+        opsiA: "",
+        opsiB: "",
+        opsiC: "",
+        opsiD: "",
+        opsiImgA: "",
+        opsiImgB: "",
+        opsiImgC: "",
+        opsiImgD: "",
+        kunci: "A",
+        pgkScoringMode: "proporsional",
+        bsItems: [{ pernyataan: "", kunci: "B" }],
+        jodohItems: [{ kiri: "", kanan: "" }],
+        poin: 2,
+        gambarUrl: "",
+        uploadedImageUrl: ""
+      };
+      await fetchAllData(false);
+      showToast("Butir soal tersimpan. Silakan lanjut membuat soal berikutnya.", "success");
+    } else {
+      state.modals.questionModal.open = false;
+      await fetchAllData(false);
+      showToast("Butir soal berhasil disimpan.", "success");
+    }
   });
 }
