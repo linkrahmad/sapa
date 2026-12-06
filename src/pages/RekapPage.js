@@ -1,7 +1,7 @@
 import { normalizeJenisSumatif } from "../lib/config.js";
 import { state, triggerRender } from "../state/store.js";
 import { escapeHtml, formatScoreNumber, showToast } from "../utils/formatters.js";
-import { getAllowedClasses, getAllowedAssessmentsForStaff, isAssessmentForClass } from "../utils/permissions.js";
+import { getAllowedClasses, getAllowedAssessmentsForStaff, isAssessmentForClass, getSubjectShortLabel } from "../utils/permissions.js";
 import {
   exportRekapExcel,
   exportTableToPdf,
@@ -151,7 +151,7 @@ function renderPackageRekapTab(allowedClasses, jenisLabel) {
             ${
               filteredAsms.length === 0
                 ? `<option value="">Belum ada paket ${escapeHtml(jenisLabel)}</option>`
-                : filteredAsms.map((a) => `<option value="${a.id}" ${String(asmId) === String(a.id) ? "selected" : ""}>${escapeHtml(a.mata_pelajaran)} — ${escapeHtml(a.judul)}</option>`).join("")
+                : filteredAsms.map((a) => `<option value="${a.id}" ${String(asmId) === String(a.id) ? "selected" : ""}>${escapeHtml(getSubjectShortLabel(a.mata_pelajaran))} — ${escapeHtml(a.judul)}</option>`).join("")
             }
           </select>
         </div>
