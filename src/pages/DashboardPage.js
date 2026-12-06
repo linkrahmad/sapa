@@ -36,39 +36,43 @@ export function renderDashboardPage() {
 
   return `
     <div class="space-y-6">
-      <!-- EXECUTIVE HEADER BANNER (WARM & MODERN GRADIENT) -->
-      <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#14284B] via-[#1C3766] to-[#234781] text-white p-6 sm:p-7 shadow-soft border border-blue-800/30">
-        <div class="absolute right-0 top-0 w-72 h-72 bg-amber-300/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none"></div>
+      <!-- EXECUTIVE HEADER BANNER (WARM & MODERN GRADIENT + AURORA ANIMATION) -->
+      <section class="relative overflow-hidden rounded-3xl sapa-banner-aurora text-white p-6 sm:p-7 shadow-soft border border-blue-700/40">
+        <div class="sapa-aurora-orb sapa-aurora-orb-1 pointer-events-none"></div>
+        <div class="sapa-aurora-orb sapa-aurora-orb-2 pointer-events-none"></div>
 
         <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div class="space-y-2.5 min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="sapa-badge-nowrap px-3 py-1 rounded-full bg-white/15 border border-white/20 text-white text-[11px] font-bold tracking-wide uppercase">
+            <div class="flex flex-wrap items-center gap-2 sapa-stagger-1">
+              <span class="sapa-badge-nowrap px-3 py-1 rounded-full bg-white/15 border border-white/20 text-white text-[11px] font-bold tracking-wide uppercase backdrop-blur-xs">
                 ${escapeHtml(schoolName)}
               </span>
-              <span class="sapa-badge-nowrap px-3 py-1 rounded-full bg-blue-500/25 border border-blue-300/30 text-blue-100 text-[11px] font-semibold">
+              <span class="sapa-badge-nowrap px-3 py-1 rounded-full bg-blue-500/25 border border-blue-300/30 text-blue-100 text-[11px] font-semibold backdrop-blur-xs">
                 Tahun Pelajaran ${escapeHtml(activeYearLabel)}
               </span>
-              <span class="sapa-badge-nowrap px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-300/30 text-emerald-200 text-[11px] font-semibold">
+              <span class="sapa-badge-nowrap px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-300/30 text-emerald-200 text-[11px] font-semibold backdrop-blur-xs">
                 ${escapeHtml(todayFormatted)}
               </span>
             </div>
 
             <div class="space-y-1 pt-0.5">
-              <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+              <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white sapa-stagger-2">
                 Selamat Datang, ${escapeHtml(prof.nama_lengkap || "Pengguna")}
               </h2>
-              <p class="text-xs sm:text-sm text-blue-100/90 leading-relaxed max-w-2xl">
+              <p class="text-xs sm:text-sm text-blue-100/90 leading-relaxed max-w-2xl sapa-stagger-3">
                 Anda masuk sebagai <strong class="text-white font-semibold">${escapeHtml(roleDisplay)}</strong>. Pantau ringkasan rombongan belajar, mata pelajaran, kehadiran murid, pelaksanaan asesmen, dan ketuntasan nilai secara real-time.
               </p>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-            <div class="px-4 py-2.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-xs">
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0 sapa-stagger-2">
+            <div class="sapa-status-shimmer relative overflow-hidden px-4 py-2.5 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-xs shadow-xs">
               <div class="text-[10px] uppercase tracking-wider text-blue-200 font-semibold">Status Sistem</div>
-              <div class="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-white mt-0.5">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-white mt-0.5">
+                <span class="relative flex h-2.5 w-2.5 shrink-0">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
+                </span>
                 <span>Terhubung Ke Server SAPA</span>
               </div>
             </div>
@@ -205,8 +209,9 @@ export function renderDashboardPage() {
         </div>
       </section>
 
-      <!-- DAFTAR AKUN YANG SEDANG ONLINE -->
+      <!-- DAFTAR AKUN YANG SEDANG ONLINE (KHUSUS ROLE ADMIN) -->
       ${(() => {
+        if (!admin) return "";
         const currentId = String(prof.id || prof.email || "");
         const onlineMap = new Map();
         (state.onlineUsers || []).forEach((u) => {
