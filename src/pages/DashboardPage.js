@@ -36,9 +36,9 @@ export function renderDashboardPage() {
 
   return `
     <div class="space-y-6">
-      <!-- EXECUTIVE HEADER BANNER (NAVY #0B192C + WHITE) -->
-      <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B192C] via-[#102542] to-[#17355E] text-white p-5 sm:p-7 shadow-md border border-blue-900/50">
-        <div class="absolute right-0 top-0 w-72 h-72 bg-blue-400/10 rounded-full blur-2xl -translate-y-1/2 translate-x-1/3 pointer-events-none"></div>
+      <!-- EXECUTIVE HEADER BANNER (WARM & MODERN GRADIENT) -->
+      <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#14284B] via-[#1C3766] to-[#234781] text-white p-6 sm:p-7 shadow-soft border border-blue-800/30">
+        <div class="absolute right-0 top-0 w-72 h-72 bg-amber-300/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none"></div>
 
         <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div class="space-y-2.5 min-w-0">
@@ -256,12 +256,12 @@ export function renderDashboardPage() {
         <div class="hidden md:block sapa-table-wrap">
           <table class="sapa-table w-full">
             <thead>
-              <tr class="!bg-[#0B192C] !border-[#0B192C]">
-                <th class="!text-white">Judul Paket Asesmen</th>
-                <th class="!text-white">Mata Pelajaran</th>
-                <th class="!text-white">Target Kelas</th>
-                <th class="!text-white text-center w-28">Status</th>
-                <th class="!text-white text-right w-36 whitespace-nowrap">Aksi</th>
+              <tr>
+                <th>Judul Paket Asesmen</th>
+                <th>Mata Pelajaran</th>
+                <th>Target Kelas</th>
+                <th class="text-center w-28">Status</th>
+                <th class="text-right w-36 whitespace-nowrap">Aksi</th>
               </tr>
             </thead>
             <tbody>
