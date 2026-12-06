@@ -11,6 +11,9 @@ let examVisibilityHandler = null;
 let examBlurHandler = null;
 let examKeydownHandler = null;
 let examFullscreenHandler = null;
+let examContextMenuHandler = null;
+let examCopyPasteHandler = null;
+let isSubmittingExam = false;
 
 function getExamStartStorageKey(studentId, assessmentId) {
   return `sapa_exam_start_${studentId}_${assessmentId}`;
@@ -84,6 +87,13 @@ export function stopExamTimersAndListeners() {
   if (examFullscreenHandler) { document.removeEventListener("fullscreenchange", examFullscreenHandler); examFullscreenHandler = null; }
   if (examVisibilityHandler) { document.removeEventListener("visibilitychange", examVisibilityHandler); examVisibilityHandler = null; }
   if (examBlurHandler) { window.removeEventListener("blur", examBlurHandler); examBlurHandler = null; }
+  if (examContextMenuHandler) { document.removeEventListener("contextmenu", examContextMenuHandler, true); examContextMenuHandler = null; }
+  if (examCopyPasteHandler) {
+    document.removeEventListener("copy", examCopyPasteHandler, true);
+    document.removeEventListener("cut", examCopyPasteHandler, true);
+    document.removeEventListener("paste", examCopyPasteHandler, true);
+    examCopyPasteHandler = null;
+  }
 }
 
 async function saveActiveExamProgressToServer() {
@@ -102,7 +112,9 @@ async function saveActiveExamProgressToServer() {
 async function finishAndSubmitActiveExam(isAutoTimeout = false) {
   const ex = state._activeExam;
   const supabaseClient = getSupabaseClient();
-  if (!ex) return;
+  if (!ex || isSubmittingExam) return;
+  isSubmittingExam = true;
+  try {
 
   // Hitung skor skala 0 - 100 via scoring engine (tidak ditampilkan ke murid)
   let totalScore = computeAssessmentScore(ex.questions, ex.answers);
@@ -149,6 +161,9 @@ async function finishAndSubmitActiveExam(isAutoTimeout = false) {
   };
   await fetchAllData(false);
   triggerRender();
+  } finally {
+    isSubmittingExam = false;
+  }
 }
 
 function startExamTimersAndListeners() {
@@ -202,30 +217,62 @@ function startExamTimersAndListeners() {
   };
 
   examKeydownHandler = (e) => {
-    if (!state._activeExam) return;
-    const isEsc = e.key === "Escape" || e.key === "Esc" || e.keyCode === 27;
-    const isF11 = e.key === "F11" || e.keyCode === 122;
-    if (isEsc || isF11) {
+    if (!state._activeExam || state.session?.role !== "student") return;
+    const key = String(e.key || "").toLowerCase();
+    const isEsc = key === "escape" || key === "esc" || e.keyCode === 27;
+    const isF11 = key === "f11" || e.keyCode === 122;
+    const isF5 = key === "f5" || e.keyCode === 116;
+    const isF12 = key === "f12" || e.keyCode === 123;
+    const isCtrlOrMeta = Boolean(e.ctrlKey || e.metaKey);
+    const isBlockedCombo =
+      (isCtrlOrMeta && ["r", "w", "t", "u", "c", "v", "x"].includes(key)) ||
+      (isCtrlOrMeta && e.shiftKey && ["i", "j", "c"].includes(key));
+
+    if (isEsc || isF11 || isF5 || isF12 || isBlockedCombo) {
       e.preventDefault();
       e.stopPropagation();
-      triggerFocusViolation(isEsc ? "Menekan Tombol Esc (Keluar Layar Penuh)" : "Menekan Tombol F11");
+      if (isEsc || isF11 || isF12 || (isCtrlOrMeta && ["w", "t"].includes(key)) || (isCtrlOrMeta && e.shiftKey && ["i", "j"].includes(key))) {
+        triggerFocusViolation(
+          isEsc
+            ? "Menekan Tombol Esc (Keluar Layar Penuh)"
+            : isF11
+            ? "Menekan Tombol F11"
+            : "Mencoba Membuka Pintasan / Alat Pengembang Browser"
+        );
+      }
     }
   };
 
+  examContextMenuHandler = (e) => {
+    if (!state._activeExam || state.session?.role !== "student") return;
+    e.preventDefault();
+  };
+
+  examCopyPasteHandler = (e) => {
+    if (!state._activeExam || state.session?.role !== "student") return;
+    e.preventDefault();
+  };
+
   examFullscreenHandler = () => {
-    if (!state._activeExam || state._isAuthorizedExamExit) return;
+    if (!state._activeExam || state.session?.role !== "student" || state._isAuthorizedExamExit) return;
     if (!document.fullscreenElement) triggerFocusViolation("Keluar dari Mode Layar Penuh");
   };
 
   examVisibilityHandler = () => {
+    if (!state._activeExam || state.session?.role !== "student" || state._isAuthorizedExamExit) return;
     if (document.hidden) triggerFocusViolation("Berpindah Tab / Meminimalkan Browser");
   };
 
   examBlurHandler = () => {
+    if (!state._activeExam || state.session?.role !== "student" || state._isAuthorizedExamExit) return;
     triggerFocusViolation("Keluar dari Jendela Fokus Ujian");
   };
 
   document.addEventListener("keydown", examKeydownHandler, true);
+  document.addEventListener("contextmenu", examContextMenuHandler, true);
+  document.addEventListener("copy", examCopyPasteHandler, true);
+  document.addEventListener("cut", examCopyPasteHandler, true);
+  document.addEventListener("paste", examCopyPasteHandler, true);
   document.addEventListener("fullscreenchange", examFullscreenHandler);
   document.addEventListener("visibilitychange", examVisibilityHandler);
   window.addEventListener("blur", examBlurHandler);
@@ -481,10 +528,7 @@ function renderFocusExamScreen() {
                 <span class="px-3 py-1 rounded-xl bg-[#0B192C] text-white text-xs font-extrabold">Soal No. ${ex.currentIndex + 1}</span>
                 <span class="px-2.5 py-1 rounded-lg border text-[11px] font-bold ${badge.cls}">${badge.label}</span>
               </div>
-              <label class="flex items-center gap-1.5 text-xs font-bold text-amber-700 cursor-pointer">
-                <input type="checkbox" id="chk-exam-doubtful" ${ex.doubtful[q.id] ? "checked" : ""} class="rounded" />
-                <span>Ragu-ragu</span>
-              </label>
+              <span class="text-[11px] font-semibold text-slate-400">${ex.currentIndex + 1} / ${ex.questions.length}</span>
             </div>
 
             ${
@@ -509,10 +553,18 @@ function renderFocusExamScreen() {
               class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-800 text-xs font-bold">
               ← Sebelumnya
             </button>
+            <label class="px-4 py-2.5 rounded-xl border text-xs font-bold cursor-pointer inline-flex items-center gap-2 transition ${
+              ex.doubtful[q.id]
+                ? "bg-amber-400 text-slate-950 border-amber-500 shadow-xs"
+                : "bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300"
+            }">
+              <input type="checkbox" id="chk-exam-doubtful" ${ex.doubtful[q.id] ? "checked" : ""} class="rounded border-amber-400 text-amber-600" />
+              <span>Ragu-ragu</span>
+            </label>
             ${
               ex.currentIndex < ex.questions.length - 1
                 ? `<button type="button" id="btn-exam-next" class="px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold">
-                    Berikutnya →
+                    Selanjutnya →
                   </button>`
                 : `<button type="button" id="btn-exam-finish" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
                     Kumpulkan Jawaban ✓
