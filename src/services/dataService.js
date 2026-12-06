@@ -3,16 +3,111 @@ import { getSupabaseClient } from "../lib/supabase.js";
 import { state, triggerRender } from "../state/store.js";
 import { showToast } from "../utils/formatters.js";
 
+let autoSyncChannel = null;
+let autoSyncIntervalId = null;
+let autoSyncDebounceTimer = null;
+let autoSyncListenersBound = false;
+
+function isUserTypingInForm() {
+  const activeEl = document.activeElement;
+  if (!activeEl) return false;
+  const tag = activeEl.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || activeEl.isContentEditable;
+}
+
+function scheduleBackgroundAutoSync(delayMs = 700) {
+  if (!state.session || state.syncing) return;
+  if (autoSyncDebounceTimer) clearTimeout(autoSyncDebounceTimer);
+  autoSyncDebounceTimer = setTimeout(() => {
+    autoSyncDebounceTimer = null;
+    if (state.session && !state.syncing) {
+      fetchAllData(false, { background: true });
+    }
+  }, delayMs);
+}
+
+export function stopAutoSync() {
+  if (autoSyncDebounceTimer) {
+    clearTimeout(autoSyncDebounceTimer);
+    autoSyncDebounceTimer = null;
+  }
+  if (autoSyncIntervalId) {
+    clearInterval(autoSyncIntervalId);
+    autoSyncIntervalId = null;
+  }
+  if (autoSyncChannel) {
+    try {
+      const supabaseClient = getSupabaseClient();
+      supabaseClient?.removeChannel?.(autoSyncChannel);
+    } catch (_) {}
+    autoSyncChannel = null;
+  }
+}
+
+export function startAutoSync() {
+  const supabaseClient = getSupabaseClient();
+  if (!supabaseClient || !state.session) return;
+
+  stopAutoSync();
+
+  // 1. Supabase Realtime Postgres Changes: otomatis sinkron saat ada tambah/ubah/hapus data
+  if (typeof supabaseClient.channel === "function") {
+    try {
+      const tables = [
+        "classes",
+        "subjects",
+        "students",
+        "profiles",
+        "assessments",
+        "questions",
+        "exam_sessions",
+        "attendance",
+        "teacher_administrations",
+        "student_manual_scores",
+        "school_settings"
+      ];
+      let ch = supabaseClient.channel("sapa-db-autosync");
+      tables.forEach((table) => {
+        ch = ch.on("postgres_changes", { event: "*", schema: "public", table }, () => {
+          scheduleBackgroundAutoSync(650);
+        });
+      });
+      ch.subscribe();
+      autoSyncChannel = ch;
+    } catch (_) {}
+  }
+
+  // 2. Auto-sync berkala setiap 45 detik saat tab aktif
+  autoSyncIntervalId = setInterval(() => {
+    if (document.visibilityState === "visible" && state.session && !state.syncing && !isUserTypingInForm()) {
+      fetchAllData(false, { background: true });
+    }
+  }, 45000);
+
+  // 3. Auto-sync saat koneksi online kembali atau tab kembali aktif
+  if (!autoSyncListenersBound) {
+    autoSyncListenersBound = true;
+    window.addEventListener("online", () => scheduleBackgroundAutoSync(400));
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && state.session) {
+        scheduleBackgroundAutoSync(500);
+      }
+    });
+  }
+}
+
 /**
  * Sinkronisasi data dari Supabase secara role-aware.
  * Untuk murid: mengutamakan view `questions_student` agar kunci_jawaban tidak terkirim ke client.
  */
-export async function fetchAllData(notify = false) {
+export async function fetchAllData(notify = false, { background = false } = {}) {
   const supabaseClient = getSupabaseClient();
   if (!supabaseClient) return;
 
   state.syncing = true;
-  triggerRender();
+  if (!background || !isUserTypingInForm()) {
+    triggerRender();
+  }
 
   const isStudent = state.session?.role === "student";
 
@@ -144,9 +239,7 @@ export async function fetchAllData(notify = false) {
     state.syncJustCompleted = true;
     setTimeout(() => {
       state.syncJustCompleted = false;
-      const activeEl = document.activeElement;
-      const isEditing = activeEl && ["INPUT", "TEXTAREA", "SELECT"].includes(activeEl.tagName);
-      if (!isEditing) triggerRender();
+      if (!isUserTypingInForm()) triggerRender();
     }, 2500);
 
     if (notify) showToast("Data berhasil disinkronkan dari server.", "success");
@@ -154,6 +247,8 @@ export async function fetchAllData(notify = false) {
     if (notify) showToast("Gagal menyinkronkan data: " + (err.message || "Kesalahan jaringan"), "error");
   } finally {
     state.syncing = false;
-    triggerRender();
+    if (!background || !isUserTypingInForm()) {
+      triggerRender();
+    }
   }
 }
