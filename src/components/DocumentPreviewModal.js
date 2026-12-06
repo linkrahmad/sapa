@@ -4,6 +4,7 @@ import { getResolvedPrintSignatureContext } from "../services/printIdentityServi
 import { exportTableToPdf, exportTableToDocx, exportSasRekapPdf, exportSasRekapDocx, exportStudentReportPdf, exportStudentReportDocx } from "../services/exportService.js";
 import { computeSasRekapData } from "../utils/sasRekap.js";
 import { computeStudentReportData } from "../utils/reportCard.js";
+import { parseStructuredOptions, evaluateQuestionScore } from "../utils/scoring.js";
 
 function buildOfficialKopHtml() {
   const s = state.settings.school || {};
@@ -174,33 +175,139 @@ export function buildDocumentPreviewSheetHtml() {
     return `
       <div class="doc-paper-sheet ${sizeCls}">
         ${buildOfficialKopHtml()}
-        <div style="text-align:center; font-weight:bold; font-size:12pt;">NASKAH SOAL ${escapeHtml(asm?.jenis_sumatif || "ASESMEN")}</div>
-        <div style="text-align:center; font-size:10pt; margin-bottom:14px;">
-          ${escapeHtml(asm?.mata_pelajaran || "")} &bull; ${escapeHtml(asm?.judul || "")} &bull; Kelas ${escapeHtml(asm?.kelas_target || "")}
+        <div style="text-align:center; margin-bottom:12px;">
+          <div style="font-weight:bold; font-size:12pt; text-transform:uppercase;">NASKAH SOAL ${escapeHtml(asm?.jenis_sumatif || "ASESMEN")}</div>
+          <div style="font-weight:bold; font-size:10.5pt; margin-top:2px;">${escapeHtml(asm?.mata_pelajaran || "")} &mdash; ${escapeHtml(asm?.judul || "")}</div>
+          <div style="font-size:9.5pt; color:#334155; margin-top:2px;">
+            Kelas: ${escapeHtml(asm?.kelas_target || "Semua Kelas")} &bull; Semester ${escapeHtml(asm?.semester || "1")} &bull; Tahun Pelajaran ${escapeHtml(asm?.tahun_pelajaran || "2026/2027")} &bull; Alokasi Waktu: ${Number(asm?.durasi || 60)} Menit
+          </div>
+          ${showKeys ? `<div style="display:inline-block; margin-top:4px; padding:2px 10px; border:1px solid #0f172a; font-size:8.5pt; font-weight:bold; background:#fef3c7;">VERSI GURU (DENGAN KUNCI JAWABAN &amp; BOBOT POIN)</div>` : ""}
         </div>
-        <div style="space-y:10px; font-size:10.5pt;">
+
+        ${
+          !showKeys
+            ? `<table style="width:100%; border-collapse:collapse; font-size:9.5pt; margin-bottom:12px;">
+                <tr>
+                  <td style="border:1px solid #0f172a; padding:5px 8px; width:55%;"><strong>Nama Peserta:</strong> .....................................................</td>
+                  <td style="border:1px solid #0f172a; padding:5px 8px; width:45%;"><strong>Kelas / No. Ujian:</strong> ...........................</td>
+                </tr>
+                <tr>
+                  <td style="border:1px solid #0f172a; padding:5px 8px;"><strong>Hari / Tanggal:</strong> .....................................................</td>
+                  <td style="border:1px solid #0f172a; padding:5px 8px;"><strong>Nilai:</strong> ....................</td>
+                </tr>
+              </table>
+              <div style="border:1px solid #94a3b8; background:#f8fafc; padding:6px 10px; font-size:8.5pt; margin-bottom:14px; line-height:1.45;">
+                <strong>Petunjuk Pengerjaan:</strong> (1) Berdoalah sebelum mengerjakan soal. (2) Tuliskan identitas Anda pada kolom di atas. (3) Bacalah setiap soal dan teks bacaan dengan cermat sebelum menjawab. (4) Periksa kembali jawaban Anda sebelum dikumpulkan.
+              </div>`
+            : ""
+        }
+
+        <div style="font-size:10pt; line-height:1.5;">
           ${questions
-            .map(
-              (q, idx) => `
-            <div class="doc-question-item" style="margin-bottom:12px;">
-              ${q.stimulus_bacaan ? `<div style="padding:6px 8px; border:1px solid #cbd5e1; margin-bottom:4px; font-size:9.5pt;">${q.stimulus_bacaan}</div>` : ""}
-              <div><strong>${idx + 1}.</strong> ${q.pertanyaan || ""}</div>
-              ${q.gambar_url ? `<img src="${escapeHtml(q.gambar_url)}" style="max-height:130px; margin:4px 0;" />` : ""}
-              ${
-                q.tipe === "PG" || q.tipe === "PGK"
-                  ? `<div style="padding-left:18px; margin-top:4px;">
-                      ${["A", "B", "C", "D"]
-                        .map((o) => {
-                          const t = q[`opsi_${o.toLowerCase()}`];
-                          return t ? `<div><strong>${o}.</strong> ${escapeHtml(t)}</div>` : "";
-                        })
+            .map((q, idx) => {
+              const meta = parseStructuredOptions(q);
+              const tipe = String(q.tipe || "PG").toUpperCase();
+              let optionsHtml = "";
+
+              if (tipe === "PG" || tipe === "PGK") {
+                optionsHtml = `
+                  <table style="width:100%; border-collapse:collapse; margin-top:4px; margin-left:14px; font-size:9.5pt;">
+                    ${["A", "B", "C", "D"]
+                      .map((o) => {
+                        const t = q[`opsi_${o.toLowerCase()}`];
+                        const img = q[`opsi_img_${o.toLowerCase()}`];
+                        if (!t && !img) return "";
+                        return `
+                          <tr>
+                            <td style="width:22px; vertical-align:top; font-weight:bold; padding:1.5px 0;">${o}.</td>
+                            <td style="vertical-align:top; padding:1.5px 0;">
+                              ${t ? escapeHtml(t) : ""}
+                              ${img ? `<div><img src="${escapeHtml(img)}" style="max-height:70px; margin-top:2px;" /></div>` : ""}
+                            </td>
+                          </tr>
+                        `;
+                      })
+                      .join("")}
+                  </table>
+                `;
+              } else if (tipe === "BS" && Array.isArray(meta.bsItems) && meta.bsItems.length > 0) {
+                optionsHtml = `
+                  <table style="width:96%; border-collapse:collapse; margin-top:6px; margin-left:16px; font-size:9pt;">
+                    <thead>
+                      <tr style="background:#f1f5f9;">
+                        <th style="border:1px solid #334155; padding:3px 6px; text-align:left;">Pernyataan</th>
+                        <th style="border:1px solid #334155; padding:3px 6px; width:55px; text-align:center;">Benar</th>
+                        <th style="border:1px solid #334155; padding:3px 6px; width:55px; text-align:center;">Salah</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${meta.bsItems
+                        .map(
+                          (st) => `
+                        <tr>
+                          <td style="border:1px solid #334155; padding:3px 6px;">${escapeHtml(st.teks || "")}</td>
+                          <td style="border:1px solid #334155; padding:3px 6px; text-align:center;">${showKeys && String(st.kunci).toUpperCase() === "B" ? "&#10003;" : "&#9744;"}</td>
+                          <td style="border:1px solid #334155; padding:3px 6px; text-align:center;">${showKeys && String(st.kunci).toUpperCase() === "S" ? "&#10003;" : "&#9744;"}</td>
+                        </tr>
+                      `
+                        )
                         .join("")}
-                    </div>`
-                  : ""
+                    </tbody>
+                  </table>
+                `;
+              } else if (tipe === "JODOH" && Array.isArray(meta.jodohItems) && meta.jodohItems.length > 0) {
+                optionsHtml = `
+                  <table style="width:96%; border-collapse:collapse; margin-top:6px; margin-left:16px; font-size:9pt;">
+                    <thead>
+                      <tr style="background:#f1f5f9;">
+                        <th style="border:1px solid #334155; padding:3px 6px; text-align:left;">Premis (Kiri)</th>
+                        <th style="border:1px solid #334155; padding:3px 6px; text-align:left;">${showKeys ? "Pasangan Benar" : "Pasangan (Kanan)"}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${meta.jodohItems
+                        .map(
+                          (p) => `
+                        <tr>
+                          <td style="border:1px solid #334155; padding:3px 6px;">${escapeHtml(p.kiri || "")}</td>
+                          <td style="border:1px solid #334155; padding:3px 6px;">${escapeHtml(p.kanan || "")}</td>
+                        </tr>
+                      `
+                        )
+                        .join("")}
+                    </tbody>
+                  </table>
+                `;
+              } else if (tipe === "ISIAN") {
+                optionsHtml = `<div style="margin-left:16px; margin-top:6px; font-size:9.5pt;">Jawaban: ........................................................................</div>`;
               }
-              ${showKeys ? `<div style="font-size:9pt; font-weight:bold; margin-top:2px;">Kunci: ${escapeHtml(q.kunci_jawaban || "-")}</div>` : ""}
-            </div>`
-            )
+
+              return `
+                <div class="doc-question-item" style="margin-bottom:13px; break-inside:avoid; page-break-inside:avoid;">
+                  ${
+                    q.stimulus_bacaan || q.stimulus_img_url
+                      ? `<div style="padding:7px 10px; border:1px solid #94a3b8; background:#f8fafc; margin-bottom:6px; font-size:9.5pt;">
+                          ${q.stimulus_bacaan ? `<div>${q.stimulus_bacaan}</div>` : ""}
+                          ${q.stimulus_img_url ? `<img src="${escapeHtml(q.stimulus_img_url)}" style="max-height:130px; margin-top:4px;" />` : ""}
+                        </div>`
+                      : ""
+                  }
+                  <div style="display:flex; gap:6px; align-items:flex-start;">
+                    <span style="font-weight:bold; min-width:20px;">${idx + 1}.</span>
+                    <div style="flex:1;">${q.pertanyaan || ""}</div>
+                  </div>
+                  ${q.gambar_url ? `<div style="margin-left:26px;"><img src="${escapeHtml(q.gambar_url)}" style="max-height:130px; margin:5px 0;" /></div>` : ""}
+                  ${optionsHtml}
+                  ${
+                    showKeys
+                      ? `<div style="margin-left:16px; margin-top:4px; padding:3px 8px; background:#ecfdf5; border:1px solid #6ee7b7; font-size:8.5pt; font-weight:bold; display:inline-block;">
+                          Kunci: ${escapeHtml(q.kunci_jawaban || "-")} &bull; Bobot: ${Number(q.poin || 1)} Poin
+                        </div>`
+                      : ""
+                  }
+                </div>
+              `;
+            })
             .join("")}
         </div>
         ${buildOfficialSignatureHtml()}
@@ -277,6 +384,159 @@ export function buildDocumentPreviewSheetHtml() {
         ${buildOfficialSignatureHtml(kelas)}
       </div>
     `;
+  }
+
+  if (pm.type === "student_answer_sheets") {
+    const kelas = params.kelas || "";
+    const asmId = params.assessmentId || "";
+    const targetStudentId = params.studentId || "ALL";
+    const asm = state.data.assessments.find((a) => String(a.id) === String(asmId));
+    const kktp = Number(asm?.kktp || 75);
+    const questions = state.data.questions
+      .filter((q) => String(q.assessment_id) === String(asmId))
+      .sort((a, b) => Number(a.urutan || 0) - Number(b.urutan || 0));
+
+    const classStudents = state.data.students.filter((s) => s.kelas === kelas);
+    const targetStudents =
+      targetStudentId === "ALL"
+        ? classStudents.filter((s) =>
+            state.data.exam_sessions.some(
+              (x) => String(x.assessment_id) === String(asmId) && String(x.student_id) === String(s.id) && x.status === "selesai"
+            )
+          )
+        : classStudents.filter((s) => String(s.id) === String(targetStudentId));
+
+    if (targetStudents.length === 0) {
+      return `
+        <div class="doc-paper-sheet ${sizeCls}">
+          ${buildOfficialKopHtml()}
+          <div style="text-align:center; padding:40px 20px; color:#64748b; font-size:10.5pt;">
+            Belum ada murid pada kelas <strong>${escapeHtml(kelas)}</strong> yang menyelesaikan ujian untuk paket ini.
+          </div>
+        </div>
+      `;
+    }
+
+    const formatUserAnswerText = (q, rawAns) => {
+      if (rawAns === undefined || rawAns === null || rawAns === "") return "-";
+      const tipe = String(q.tipe || "PG").toUpperCase();
+      if (tipe === "PGK" && Array.isArray(rawAns)) return rawAns.join(", ") || "-";
+      if (tipe === "BS" || tipe === "JODOH") {
+        let obj = rawAns;
+        if (typeof rawAns === "string") {
+          try {
+            obj = JSON.parse(rawAns);
+          } catch (_) {
+            return String(rawAns);
+          }
+        }
+        if (obj && typeof obj === "object") {
+          return Object.entries(obj)
+            .map(([k, v]) => `${Number(k) + 1}:${v}`)
+            .join(" | ") || "-";
+        }
+      }
+      return String(rawAns);
+    };
+
+    const stripHtml = (html) => String(html || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+
+    return targetStudents
+      .map((stu, stuIdx) => {
+        const ses = state.data.exam_sessions.find(
+          (x) => String(x.assessment_id) === String(asmId) && String(x.student_id) === String(stu.id)
+        );
+        let answersMap = {};
+        try {
+          answersMap = typeof ses?.jawaban_json === "string" ? JSON.parse(ses.jawaban_json) : ses?.jawaban_json || {};
+        } catch (_) {}
+
+        let totalEarned = 0;
+        let totalMax = 0;
+        const itemRows = questions.map((q, idx) => {
+          const rawAns = answersMap[q.id];
+          const res = evaluateQuestionScore(q, rawAns);
+          totalEarned += res.earned;
+          totalMax += res.max;
+          const statusLabel = res.isCorrect
+            ? "Benar"
+            : res.earned > 0
+            ? "Sebagian"
+            : "Salah";
+          const statusColor = res.isCorrect
+            ? "#166534"
+            : res.earned > 0
+            ? "#92400e"
+            : "#991b1b";
+          const statusBg = res.isCorrect
+            ? "#dcfce7"
+            : res.earned > 0
+            ? "#fef3c7"
+            : "#fee2e2";
+          const qText = stripHtml(q.pertanyaan || "");
+          return `
+            <tr>
+              <td style="border:1px solid #0f172a; padding:4px; text-align:center;">${idx + 1}</td>
+              <td style="border:1px solid #0f172a; padding:4px; text-align:center;">${escapeHtml(String(q.tipe || "PG").toUpperCase())}</td>
+              <td style="border:1px solid #0f172a; padding:4px;">${escapeHtml(qText.length > 90 ? qText.slice(0, 90) + "..." : qText)}</td>
+              <td style="border:1px solid #0f172a; padding:4px; text-align:center; font-weight:bold;">${escapeHtml(formatUserAnswerText(q, rawAns))}</td>
+              <td style="border:1px solid #0f172a; padding:4px; text-align:center;">${escapeHtml(q.kunci_jawaban || "-")}</td>
+              <td style="border:1px solid #0f172a; padding:4px; text-align:center; font-weight:bold; color:${statusColor}; background:${statusBg};">${statusLabel}</td>
+              <td style="border:1px solid #0f172a; padding:4px; text-align:center;">${Math.round(res.earned * 100) / 100} / ${res.max}</td>
+            </tr>
+          `;
+        });
+
+        const finalScore = ses?.skor !== undefined && ses?.skor !== null
+          ? Number(ses.skor)
+          : totalMax > 0
+          ? Math.round((totalEarned / totalMax) * 100)
+          : 0;
+        const tuntas = finalScore >= kktp;
+
+        return `
+          <div class="doc-paper-sheet ${sizeCls}" ${stuIdx < targetStudents.length - 1 ? 'style="page-break-after:always; margin-bottom:24px;"' : ""}>
+            ${buildOfficialKopHtml()}
+            <div style="text-align:center; font-weight:bold; font-size:12pt; margin-bottom:2px;">LEMBAR JAWABAN MURID (HASIL UJIAN)</div>
+            <div style="text-align:center; font-size:9.5pt; margin-bottom:10px;">
+              ${escapeHtml(asm?.jenis_sumatif || "ASESMEN")} &bull; ${escapeHtml(asm?.mata_pelajaran || "-")} &bull; ${escapeHtml(asm?.judul || "-")}
+            </div>
+
+            <table style="width:100%; border-collapse:collapse; font-size:9pt; margin-bottom:10px;">
+              <tr>
+                <td style="border:1px solid #0f172a; padding:4px 8px; width:55%;"><strong>Nama Murid:</strong> ${escapeHtml(stu.nama_lengkap)}</td>
+                <td style="border:1px solid #0f172a; padding:4px 8px; width:45%;"><strong>Kelas:</strong> ${escapeHtml(kelas)}</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #0f172a; padding:4px 8px;"><strong>Skor Poin:</strong> ${Math.round(totalEarned * 100) / 100} / ${Math.round(totalMax * 100) / 100}</td>
+                <td style="border:1px solid #0f172a; padding:4px 8px;">
+                  <strong>Nilai Akhir:</strong> <span style="font-size:10.5pt; font-weight:bold;">${escapeHtml(formatScoreNumber(finalScore))}</span>
+                  (KKTP ${kktp} &mdash; <strong>${tuntas ? "Tuntas" : "Perlu Bimbingan"}</strong>)
+                </td>
+              </tr>
+            </table>
+
+            <table style="width:100%; border-collapse:collapse; font-size:8.5pt;">
+              <thead>
+                <tr style="background:#f1f5f9;">
+                  <th style="border:1px solid #0f172a; padding:4px; width:26px; text-align:center;">No</th>
+                  <th style="border:1px solid #0f172a; padding:4px; width:46px; text-align:center;">Tipe</th>
+                  <th style="border:1px solid #0f172a; padding:4px; text-align:left;">Butir Soal</th>
+                  <th style="border:1px solid #0f172a; padding:4px; width:82px; text-align:center;">Jawaban Murid</th>
+                  <th style="border:1px solid #0f172a; padding:4px; width:76px; text-align:center;">Kunci</th>
+                  <th style="border:1px solid #0f172a; padding:4px; width:64px; text-align:center;">Status</th>
+                  <th style="border:1px solid #0f172a; padding:4px; width:56px; text-align:center;">Poin</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${itemRows.join("")}
+              </tbody>
+            </table>
+            ${buildOfficialSignatureHtml(kelas)}
+          </div>
+        `;
+      })
+      .join("");
   }
 
   if (pm.type === "sas_rekap") {
