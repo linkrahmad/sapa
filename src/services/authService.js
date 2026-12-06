@@ -14,6 +14,84 @@ function isStaffAdmin(profile) {
   return roleVal === "admin" || roleVal === "superadmin" || jenisVal.includes("admin");
 }
 
+const ONLINE_HISTORY_KEY = "sapa_online_history_v1";
+
+export function getOnlineHistoryMap() {
+  try {
+    const raw = localStorage.getItem(ONLINE_HISTORY_KEY);
+    return raw ? JSON.parse(raw) || {} : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function recordOnlineHistory(entries) {
+  try {
+    const map = getOnlineHistoryMap();
+    const nowIso = new Date().toISOString();
+    entries.forEach((u) => {
+      if (!u || !u.id) return;
+      const key = String(u.id);
+      const prev = map[key] || {};
+      map[key] = {
+        id: key,
+        nama_lengkap: u.nama_lengkap || prev.nama_lengkap || "Pengguna",
+        roleDisplay: u.roleDisplay || prev.roleDisplay || "Guru",
+        onlineAt: u.onlineAt || prev.onlineAt || nowIso,
+        lastOnlineAt: nowIso
+      };
+    });
+    localStorage.setItem(ONLINE_HISTORY_KEY, JSON.stringify(map));
+  } catch (_) {}
+}
+
+export async function sendAdminAccountControl(targetId, action) {
+  const supabaseClient = getSupabaseClient();
+  const idStr = String(targetId || "");
+  if (!idStr || !supabaseClient) return false;
+
+  try {
+    if (action === "block" || action === "unblock") {
+      const nextStatus = action === "block" ? "Nonaktif" : "Aktif";
+      const { error } = await supabaseClient.from("profiles").update({ status: nextStatus }).eq("id", idStr);
+      if (error) throw error;
+      state.data.profiles = (state.data.profiles || []).map((p) =>
+        String(p.id) === idStr ? { ...p, status: nextStatus } : p
+      );
+    }
+
+    if ((action === "force_logout" || action === "block") && staffPresenceChannel) {
+      await staffPresenceChannel.send({
+        type: "broadcast",
+        event: "admin-control",
+        payload: {
+          targetId: idStr,
+          action,
+          by: state.session?.profile?.nama_lengkap || "Administrator"
+        }
+      });
+    }
+
+    if (action === "force_logout" || action === "block") {
+      const leaving = (state.onlineUsers || []).find((u) => String(u.id) === idStr);
+      if (leaving) recordOnlineHistory([leaving]);
+      state.onlineUsers = (state.onlineUsers || []).filter((u) => String(u.id) !== idStr);
+    }
+
+    const msgMap = {
+      force_logout: "Akun berhasil di-logout secara paksa.",
+      block: "Akun berhasil diblokir dan sesi aktifnya dihentikan.",
+      unblock: "Blokir akun berhasil dibuka. Akun kini dapat login kembali."
+    };
+    showToast(msgMap[action] || "Tindakan berhasil dijalankan.", "success");
+    triggerRender();
+    return true;
+  } catch (err) {
+    showToast("Gagal memproses tindakan akun: " + (err.message || "Kesalahan jaringan"), "error");
+    return false;
+  }
+}
+
 export function stopStaffPresence() {
   if (staffPresenceChannel) {
     try {
@@ -36,6 +114,8 @@ export function startStaffPresence(profile) {
     ? "Administrator Sekolah"
     : String(profile.jenis_guru || "Guru").trim();
 
+  recordOnlineHistory([{ id: userKey, nama_lengkap: profile.nama_lengkap || "Pengguna", roleDisplay, onlineAt: new Date().toISOString() }]);
+
   try {
     const channel = supabaseClient.channel("sapa-staff-presence", {
       config: { presence: { key: userKey } }
@@ -52,13 +132,35 @@ export function startStaffPresence(profile) {
             byId.set(String(entry.id), entry);
           });
         });
-        state.onlineUsers = Array.from(byId.values());
-        if (state.activeMenu === "dashboard") {
+        const nextList = Array.from(byId.values());
+        recordOnlineHistory(nextList);
+
+        const prevIds = (state.onlineUsers || []).map((u) => String(u.id)).sort().join(",");
+        const nextIds = nextList.map((u) => String(u.id)).sort().join(",");
+        state.onlineUsers = nextList;
+
+        if (prevIds !== nextIds && state.activeMenu === "dashboard") {
           const activeEl = document.activeElement;
           const isEditing = activeEl && ["INPUT", "TEXTAREA", "SELECT"].includes(activeEl.tagName);
           if (!isEditing) triggerRender();
         }
       } catch (_) {}
+    });
+
+    channel.on("broadcast", { event: "admin-control" }, async ({ payload }) => {
+      if (!payload || String(payload.targetId) !== userKey) return;
+      if (payload.action === "force_logout" || payload.action === "block") {
+        await logoutSession(true);
+        state._authAlertModal = {
+          open: true,
+          title: payload.action === "block" ? "Akun Diblokir Administrator" : "Sesi Diakhiri Administrator",
+          message:
+            payload.action === "block"
+              ? "Akun Anda telah diblokir sementara oleh Administrator Sekolah. Hubungi Admin untuk membuka blokir."
+              : "Sesi login Anda telah diakhiri secara paksa oleh Administrator Sekolah."
+        };
+        triggerRender();
+      }
     });
 
     channel.subscribe(async (status) => {
