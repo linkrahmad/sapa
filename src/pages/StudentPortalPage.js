@@ -28,6 +28,71 @@ function getExamAnswersStorageKey(studentId, assessmentId) {
   return `sapa_exam_ans_${studentId}_${assessmentId}`;
 }
 
+function hasMeaningfulHtmlContent(html) {
+  const raw = String(html || "");
+  const stripped = raw
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .trim();
+  return stripped.length > 0 || /<(img|audio|video|iframe|svg)\b/i.test(raw);
+}
+
+function hasQuestionStimulus(q) {
+  return Boolean(
+    hasMeaningfulHtmlContent(q?.stimulus_bacaan) ||
+      String(q?.stimulus_img_url || "").trim() ||
+      String(q?.stimulus_group || "").trim()
+  );
+}
+
+/**
+ * Mengacak soal per kelompok tipe soal (PG, PGK, BS, MENJODOHKAN, ISIAN) agar tidak tercampur lintas tipe,
+ * serta menjaga urutan soal yang memiliki Stimulus / Teks Bacaan tetap berurutan (tidak diacak).
+ */
+function orderAndShuffleQuestionsForExam(rawQuestions) {
+  const sorted = [...(rawQuestions || [])].sort(
+    (a, b) => Number(a.urutan || 0) - Number(b.urutan || 0)
+  );
+  const typeOrder = [];
+  const groups = new Map();
+
+  sorted.forEach((q) => {
+    const tipe = String(q.tipe || "PG").trim().toUpperCase();
+    if (!groups.has(tipe)) {
+      typeOrder.push(tipe);
+      groups.set(tipe, []);
+    }
+    groups.get(tipe).push(q);
+  });
+
+  const result = [];
+  typeOrder.forEach((tipe) => {
+    const items = groups.get(tipe) || [];
+    const freeIndices = [];
+    const freePool = [];
+
+    items.forEach((q, idx) => {
+      if (!hasQuestionStimulus(q)) {
+        freeIndices.push(idx);
+        freePool.push(q);
+      }
+    });
+
+    for (let i = freePool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [freePool[i], freePool[j]] = [freePool[j], freePool[i]];
+    }
+
+    const arranged = [...items];
+    freeIndices.forEach((slotIdx, poolIdx) => {
+      arranged[slotIdx] = freePool[poolIdx];
+    });
+    result.push(...arranged);
+  });
+
+  return result;
+}
+
 function saveExamAnswersLocally(studentId, assessmentId, answersObj) {
   try {
     localStorage.setItem(getExamAnswersStorageKey(studentId, assessmentId), JSON.stringify(answersObj || {}));
@@ -388,71 +453,6 @@ async function startOrResumeStudentExam(assessmentId) {
   const asm = state.data.assessments.find((a) => String(a.id) === String(assessmentId));
   if (!asm) return;
 
-function hasMeaningfulHtmlContent(html) {
-  const raw = String(html || "");
-  const stripped = raw
-    .replace(/<[^>]*>/g, "")
-    .replace(/&nbsp;/gi, " ")
-    .trim();
-  return stripped.length > 0 || /<(img|audio|video|iframe|svg)\b/i.test(raw);
-}
-
-function hasQuestionStimulus(q) {
-  return Boolean(
-    hasMeaningfulHtmlContent(q?.stimulus_bacaan) ||
-      String(q?.stimulus_img_url || "").trim() ||
-      String(q?.stimulus_group || "").trim()
-  );
-}
-
-/**
- * Mengacak soal per kelompok tipe soal (PG, PGK, BS, MENJODOHKAN, ISIAN) agar tidak tercampur lintas tipe,
- * serta menjaga urutan soal yang memiliki Stimulus / Teks Bacaan tetap berurutan (tidak diacak).
- */
-function orderAndShuffleQuestionsForExam(rawQuestions) {
-  const sorted = [...(rawQuestions || [])].sort(
-    (a, b) => Number(a.urutan || 0) - Number(b.urutan || 0)
-  );
-  const typeOrder = [];
-  const groups = new Map();
-
-  sorted.forEach((q) => {
-    const tipe = String(q.tipe || "PG").trim().toUpperCase();
-    if (!groups.has(tipe)) {
-      typeOrder.push(tipe);
-      groups.set(tipe, []);
-    }
-    groups.get(tipe).push(q);
-  });
-
-  const result = [];
-  typeOrder.forEach((tipe) => {
-    const items = groups.get(tipe) || [];
-    const freeIndices = [];
-    const freePool = [];
-
-    items.forEach((q, idx) => {
-      if (!hasQuestionStimulus(q)) {
-        freeIndices.push(idx);
-        freePool.push(q);
-      }
-    });
-
-    for (let i = freePool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [freePool[i], freePool[j]] = [freePool[j], freePool[i]];
-    }
-
-    const arranged = [...items];
-    freeIndices.forEach((slotIdx, poolIdx) => {
-      arranged[slotIdx] = freePool[poolIdx];
-    });
-    result.push(...arranged);
-  });
-
-  return result;
-}
-
   const rawQuestions = state.data.questions
     .filter((q) => String(q.assessment_id) === String(asm.id))
     .sort((a, b) => Number(a.urutan || 0) - Number(b.urutan || 0));
@@ -524,7 +524,7 @@ function orderAndShuffleQuestionsForExam(rawQuestions) {
 
   stopPortalTimersAndGuards();
   document.body.classList.add("sapa-focus-exam-active");
-  await enterExamFullscreenSafe();
+  enterExamFullscreenSafe().catch(() => {});
   startExamTimersAndListeners();
   triggerRender();
 }
@@ -970,8 +970,8 @@ function renderStudentExamModals() {
   if (state._preExamPrayerModal?.open) {
     const pm = state._preExamPrayerModal;
     html += `
-      <div class="fixed inset-0 z-[100020] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-200 text-center">
+      <div id="modal-pre-exam-backdrop" class="fixed inset-0 z-[100050] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 pointer-events-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-200 text-center pointer-events-auto relative z-10">
           <div class="w-12 h-12 rounded-2xl bg-blue-50 text-[#2563EB] flex items-center justify-center mx-auto">
             <i data-lucide="book-open-check" class="w-6 h-6"></i>
           </div>
@@ -980,9 +980,9 @@ function renderStudentExamModals() {
             <strong>${escapeHtml(pm.title)}</strong> (${escapeHtml(pm.mapel)}) &bull; Durasi ${pm.durasi} menit.<br/>
             Berdoalah sebelum memulai dan kerjakan dengan jujur dalam mode layar penuh.
           </p>
-          <div class="flex gap-2 pt-2">
-            <button type="button" id="btn-cancel-pre-exam" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Batal</button>
-            <button type="button" id="btn-confirm-pre-exam" class="flex-1 py-2.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold">
+          <div class="flex gap-2.5 pt-2">
+            <button type="button" id="btn-cancel-pre-exam" class="flex-1 min-h-[44px] py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer pointer-events-auto transition">Batal</button>
+            <button type="button" id="btn-confirm-pre-exam" class="flex-1 min-h-[44px] py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold cursor-pointer pointer-events-auto shadow-xs transition">
               ${pm.isResume ? "Lanjutkan" : "Mulai Sekarang"}
             </button>
           </div>
@@ -1090,15 +1090,23 @@ export function bindStudentPortalEvents() {
     });
   });
 
-  document.getElementById("btn-cancel-pre-exam")?.addEventListener("click", () => {
-    state._preExamPrayerModal.open = false;
+  document.getElementById("btn-cancel-pre-exam")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    state._preExamPrayerModal = { open: false, assessmentId: "", title: "", mapel: "", durasi: 60, isResume: false };
     triggerRender();
   });
 
-  document.getElementById("btn-confirm-pre-exam")?.addEventListener("click", async () => {
+  document.getElementById("btn-confirm-pre-exam")?.addEventListener("click", async (e) => {
+    e.stopPropagation();
     const id = state._preExamPrayerModal.assessmentId;
-    state._preExamPrayerModal.open = false;
-    await startOrResumeStudentExam(id);
+    state._preExamPrayerModal = { open: false, assessmentId: "", title: "", mapel: "", durasi: 60, isResume: false };
+    try {
+      await startOrResumeStudentExam(id);
+    } catch (err) {
+      state._activeExam = null;
+      showToast("Gagal membuka halaman ujian: " + (err?.message || "Kesalahan sistem"), "error");
+      triggerRender();
+    }
   });
 
   document.getElementById("btn-close-post-exam")?.addEventListener("click", () => {
