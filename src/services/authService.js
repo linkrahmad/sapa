@@ -7,6 +7,7 @@ import { loadUserPrintIdentityFromStorageOrProfile } from "./printIdentityServic
 
 let heartbeatIntervalId = null;
 let staffPresenceChannel = null;
+let studentControlChannel = null;
 
 function isStaffAdmin(profile) {
   const roleVal = String(profile?.role || "").toLowerCase();
@@ -362,8 +363,113 @@ export async function handleStudentLogin(tokenInput) {
   }
 }
 
+export function stopStudentRealtimeControl() {
+  if (studentControlChannel) {
+    try {
+      const supabaseClient = getSupabaseClient();
+      supabaseClient?.removeChannel?.(studentControlChannel);
+    } catch (_) {}
+    studentControlChannel = null;
+  }
+}
+
+export async function forceStudentLogoutToLogin(title, message, { clearAssessmentId = "" } = {}) {
+  stopStudentRealtimeControl();
+  if (heartbeatIntervalId) {
+    clearInterval(heartbeatIntervalId);
+    heartbeatIntervalId = null;
+  }
+  const stuId = state.session?.student?.id;
+  if (stuId && clearAssessmentId) {
+    try {
+      localStorage.removeItem(`sapa_exam_start_${stuId}_${clearAssessmentId}`);
+      localStorage.removeItem(`sapa_exam_ans_${stuId}_${clearAssessmentId}`);
+    } catch (_) {}
+  }
+  document.body.classList.remove("sapa-focus-exam-active");
+  try {
+    if (document.fullscreenElement && document.exitFullscreen) {
+      await document.exitFullscreen();
+    }
+  } catch (_) {}
+
+  localStorage.removeItem("sapa_student_session_v1");
+  try { sessionStorage.clear(); } catch (_) {}
+
+  state.session = null;
+  state._activeExam = null;
+  state._isAuthorizedExamExit = false;
+  state._submitConfirmOpen = false;
+  state._violationModal = { open: false, reason: "", timestamp: "", count: 0, max: 5 };
+  state._portalFullscreenAlert = { open: false, reason: "" };
+  state._preExamPrayerModal = { open: false, assessmentId: "", title: "", mapel: "", durasi: 60, isResume: false };
+  state._postExamThanksModal = { open: false, title: "", mapel: "", isAutoTimeout: false };
+  state.loginTab = "student";
+  state._authAlertModal = { open: true, title, message };
+  triggerRender();
+}
+
 export function startStudentHeartbeat() {
   if (heartbeatIntervalId) clearInterval(heartbeatIntervalId);
+  stopStudentRealtimeControl();
+
+  const supabaseClientInit = getSupabaseClient();
+  const stuInit = state.session?.student;
+  if (supabaseClientInit && typeof supabaseClientInit.channel === "function" && stuInit?.id) {
+    try {
+      const stuIdStr = String(stuInit.id);
+      const ch = supabaseClientInit
+        .channel("sapa-student-control")
+        .on("broadcast", { event: "student-control" }, async ({ payload }) => {
+          if (!payload || String(payload.studentId) !== stuIdStr || state.session?.role !== "student") return;
+          if (payload.action === "block") {
+            await forceStudentLogoutToLogin(
+              "Akses Ujian Diblokir Pengawas",
+              "Akun Anda sedang diblokir oleh pengawas/guru. Silakan hubungi pengawas ruangan."
+            );
+          } else if (payload.action === "reset_session") {
+            await forceStudentLogoutToLogin(
+              "Sesi Login Direset Pengawas",
+              "Sesi login Anda telah direset oleh pengawas. Silakan login kembali menggunakan TOKEN untuk melanjutkan ujian."
+            );
+          } else if (payload.action === "reset_exam") {
+            await forceStudentLogoutToLogin(
+              "Ujian Direset Pengawas",
+              "Ujian Anda telah direset oleh pengawas. Silakan login kembali menggunakan TOKEN untuk memulai ulang dari awal.",
+              { clearAssessmentId: payload.assessmentId || "" }
+            );
+          }
+        })
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "students", filter: `id=eq.${stuIdStr}` }, async ({ new: row }) => {
+          if (!row || state.session?.role !== "student") return;
+          const devInfo = String(row.active_device_info || "");
+          if (row.is_blocked) {
+            await forceStudentLogoutToLogin(
+              "Akses Ujian Diblokir Pengawas",
+              "Akun Anda sedang diblokir oleh pengawas/guru. Silakan hubungi pengawas ruangan."
+            );
+          } else if (devInfo.startsWith(FORCE_LOGOUT_PREFIX)) {
+            const isResetExam = devInfo.includes("RESET_EXAM_");
+            await forceStudentLogoutToLogin(
+              isResetExam ? "Ujian Direset Pengawas" : "Sesi Login Direset Pengawas",
+              isResetExam
+                ? "Ujian Anda telah direset oleh pengawas. Silakan login kembali menggunakan TOKEN untuk memulai ulang dari awal."
+                : "Sesi login Anda telah direset oleh pengawas. Silakan login kembali menggunakan TOKEN untuk melanjutkan ujian."
+            );
+          }
+        })
+        .on("postgres_changes", { event: "DELETE", schema: "public", table: "exam_sessions", filter: `student_id=eq.${stuIdStr}` }, async () => {
+          if (state.session?.role !== "student") return;
+          await forceStudentLogoutToLogin(
+            "Ujian Direset Pengawas",
+            "Ujian Anda telah direset oleh pengawas. Silakan login kembali menggunakan TOKEN untuk memulai ulang dari awal."
+          );
+        })
+        .subscribe();
+      studentControlChannel = ch;
+    } catch (_) {}
+  }
+
   heartbeatIntervalId = setInterval(async () => {
     const supabaseClient = getSupabaseClient();
     if (!state.session || state.session.role !== "student" || !supabaseClient) return;
@@ -373,16 +479,19 @@ export function startStudentHeartbeat() {
       if (data) {
         const devInfo = String(data.active_device_info || "");
         if (devInfo.startsWith(FORCE_LOGOUT_PREFIX) || data.is_blocked) {
-          state._activeExam = null;
-          await logoutSession(true);
-          state._authAlertModal = {
-            open: true,
-            title: data.is_blocked ? "Akses Ujian Diblokir Pengawas" : "Sesi Perangkat Direset",
-            message: data.is_blocked
-              ? "Akun Anda telah diblokir oleh pengawas. Silakan hubungi guru Anda."
-              : "Sesi perangkat Anda telah direset oleh pengawas. Silakan masuk kembali menggunakan TOKEN."
-          };
-          triggerRender();
+          const isResetExam = devInfo.includes("RESET_EXAM_");
+          await forceStudentLogoutToLogin(
+            data.is_blocked
+              ? "Akses Ujian Diblokir Pengawas"
+              : isResetExam
+              ? "Ujian Direset Pengawas"
+              : "Sesi Login Direset Pengawas",
+            data.is_blocked
+              ? "Akun Anda sedang diblokir oleh pengawas/guru. Silakan hubungi pengawas ruangan."
+              : isResetExam
+              ? "Ujian Anda telah direset oleh pengawas. Silakan login kembali menggunakan TOKEN untuk memulai ulang dari awal."
+              : "Sesi login Anda telah direset oleh pengawas. Silakan login kembali menggunakan TOKEN untuk melanjutkan ujian."
+          );
           return;
         }
       }
@@ -396,6 +505,7 @@ export function startStudentHeartbeat() {
 
 export async function logoutSession(silent = false) {
   stopStaffPresence();
+  stopStudentRealtimeControl();
   stopAutoSync();
   if (heartbeatIntervalId) {
     clearInterval(heartbeatIntervalId);
