@@ -599,6 +599,11 @@ export function renderStudentPortalPage() {
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button type="button" data-set-theme="${state.theme === "dark" ? "light" : "dark"}" aria-label="Ganti Tema Light atau Dark" title="${state.theme === "dark" ? "Beralih ke Light Mode" : "Beralih ke Dark Mode"}"
+                class="min-h-[42px] px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 backdrop-blur-xs transition">
+                <i data-lucide="${state.theme === "dark" ? "sun" : "moon"}" class="w-4 h-4 ${state.theme === "dark" ? "text-amber-300" : "text-blue-100"}"></i>
+                <span>${state.theme === "dark" ? "Light" : "Dark"}</span>
+              </button>
               <button type="button" id="btn-logout-student"
                 class="min-h-[42px] px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-600 text-rose-100 hover:text-white border border-rose-400/35 text-xs font-bold inline-flex items-center gap-2 transition">
                 <i data-lucide="log-out" class="w-4 h-4"></i>
@@ -772,13 +777,18 @@ function renderFocusExamScreen() {
   const tipe = String(q.tipe || "PG").toUpperCase();
 
   return `
-    <div class="min-h-screen bg-slate-100 flex flex-col">
+    <div class="min-h-screen bg-[#f6f5f0] flex flex-col">
       <header class="sticky top-0 z-30 bg-[#0B192C] text-white px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shadow-md">
         <div class="min-w-0">
           <div class="text-[11px] text-blue-300 font-semibold truncate">${escapeHtml(ex.assessment.mata_pelajaran)}</div>
           <div class="text-sm font-extrabold truncate">${escapeHtml(ex.assessment.judul)}</div>
         </div>
-        <div class="flex items-center gap-3 shrink-0">
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <button type="button" data-set-theme="${state.theme === "dark" ? "light" : "dark"}" aria-label="Ganti Tema Light atau Dark" title="${state.theme === "dark" ? "Beralih ke Light Mode" : "Beralih ke Dark Mode"}"
+            class="min-h-[34px] px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
+            <i data-lucide="${state.theme === "dark" ? "sun" : "moon"}" class="w-3.5 h-3.5 ${state.theme === "dark" ? "text-amber-300" : "text-blue-200"}"></i>
+            <span class="hidden sm:inline">${state.theme === "dark" ? "Light" : "Dark"}</span>
+          </button>
           <div class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-mono font-bold">
             ⏱ <span id="exam-timer-display">${formatDurationClock(ex.remainingSeconds)}</span>
           </div>
@@ -788,7 +798,9 @@ function renderFocusExamScreen() {
         </div>
       </header>
 
-      <div class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 ${
+        state._violationModal?.open ? "opacity-0 invisible pointer-events-none select-none" : ""
+      }" ${state._violationModal?.open ? 'style="visibility:hidden;opacity:0;" aria-hidden="true"' : ""}>
         <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5 flex flex-col justify-between">
           <div class="space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -801,17 +813,17 @@ function renderFocusExamScreen() {
 
             ${
               q.stimulus_bacaan || q.stimulus_img_url
-                ? `<div class="p-4 rounded-2xl bg-blue-50/60 border border-blue-100 text-sm text-slate-800 space-y-2">
+                ? `<div class="sapa-exam-stimulus p-4 rounded-2xl bg-blue-50/60 border border-blue-100 text-sm text-slate-800 space-y-2">
                     ${q.stimulus_bacaan ? `<div>${q.stimulus_bacaan}</div>` : ""}
                     ${q.stimulus_img_url ? `<img src="${escapeHtml(q.stimulus_img_url)}" class="max-h-60 rounded-xl border border-slate-200" />` : ""}
                   </div>`
                 : ""
             }
 
-            <div class="text-sm sm:text-base text-slate-900 leading-relaxed">${q.pertanyaan || ""}</div>
+            <div class="sapa-exam-question-text text-sm sm:text-base text-slate-900 leading-relaxed">${q.pertanyaan || ""}</div>
             ${q.gambar_url ? `<img src="${escapeHtml(q.gambar_url)}" class="max-h-64 rounded-xl border border-slate-200" />` : ""}
 
-            <div class="pt-2 space-y-2.5">
+            <div class="sapa-exam-options pt-2 space-y-2.5">
               ${renderExamQuestionInput(q, tipe, meta, ans)}
             </div>
           </div>
@@ -990,11 +1002,14 @@ function renderStudentExamModals() {
   if (state._violationModal?.open) {
     const vm = state._violationModal;
     html += `
-      <div class="fixed inset-0 z-[100040] bg-rose-950/80 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl border-2 border-rose-500 text-center">
-          <h3 class="text-base font-extrabold text-rose-700">Peringatan Fokus Ujian (${vm.count}/${vm.max})</h3>
-          <p class="text-xs sm:text-sm text-slate-700">${escapeHtml(vm.reason)} pada ${escapeHtml(vm.timestamp)}. Tetap berada di layar ujian.</p>
-          <button type="button" id="btn-ack-violation" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold">Kembali ke Ujian</button>
+      <div class="fixed inset-0 z-[100040] bg-[#090d16] flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 space-y-4 shadow-2xl border-2 border-rose-500 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+            <i data-lucide="shield-alert" class="w-6 h-6"></i>
+          </div>
+          <h3 class="text-base sm:text-lg font-extrabold text-rose-700">Peringatan Fokus Ujian (${vm.count}/${vm.max})</h3>
+          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${escapeHtml(vm.reason)} pada ${escapeHtml(vm.timestamp)}.<br/>Soal disembunyikan demi keamanan ujian. Tetap berada di layar penuh ujian.</p>
+          <button type="button" id="btn-ack-violation" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">Kembali ke Ujian</button>
         </div>
       </div>
     `;
@@ -1027,6 +1042,16 @@ export function bindStudentPortalEvents() {
   if (!state._activeExam && state.session?.role === "student") {
     startPortalTimersAndFullscreenGuard();
   }
+
+  document.querySelectorAll("[data-set-theme]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const nextTheme = btn.getAttribute("data-set-theme") === "dark" ? "dark" : "light";
+      state.theme = nextTheme;
+      localStorage.setItem("sapa_theme_v1", nextTheme);
+      document.body.classList.toggle("sapa-dark", nextTheme === "dark");
+      triggerRender();
+    });
+  });
 
   document.getElementById("btn-portal-reenter-fullscreen")?.addEventListener("click", async () => {
     await enterExamFullscreenSafe();
