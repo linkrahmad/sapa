@@ -452,10 +452,42 @@ body.sapa-dark .border-slate-100 {
 body.sapa-dark .bg-blue-50,
 body.sapa-dark .bg-blue-50\/90,
 body.sapa-dark .bg-blue-50\/70,
+body.sapa-dark .bg-blue-50\/60,
 body.sapa-dark .bg-indigo-50,
 body.sapa-dark .bg-sky-50 {
   background-color: rgba(59, 130, 246, 0.16) !important;
   color: #bfdbfe !important;
+}
+
+body.sapa-dark .text-indigo-800,
+body.sapa-dark .text-sky-800,
+body.sapa-dark .text-blue-900 {
+  color: #bfdbfe !important;
+}
+
+body.sapa-dark .bg-purple-50\/60 {
+  background-color: rgba(168, 85, 247, 0.15) !important;
+}
+
+body.sapa-dark .text-purple-900 {
+  color: #e9d5ff !important;
+}
+
+body.sapa-dark .bg-amber-50\/70 {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+}
+
+body.sapa-dark .text-amber-900,
+body.sapa-dark .text-amber-800 {
+  color: #fde68a !important;
+}
+
+body.sapa-dark .bg-emerald-50\/60 {
+  background-color: rgba(16, 185, 129, 0.15) !important;
+}
+
+body.sapa-dark .text-emerald-900 {
+  color: #a7f3d0 !important;
 }
 
 body.sapa-dark .border-blue-200\/90,
