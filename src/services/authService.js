@@ -6,6 +6,78 @@ import { fetchAllData } from "./dataService.js";
 import { loadUserPrintIdentityFromStorageOrProfile } from "./printIdentityService.js";
 
 let heartbeatIntervalId = null;
+let staffPresenceChannel = null;
+
+function isStaffAdmin(profile) {
+  const roleVal = String(profile?.role || "").toLowerCase();
+  const jenisVal = String(profile?.jenis_guru || "").toLowerCase();
+  return roleVal === "admin" || roleVal === "superadmin" || jenisVal.includes("admin");
+}
+
+export function stopStaffPresence() {
+  if (staffPresenceChannel) {
+    try {
+      const supabaseClient = getSupabaseClient();
+      staffPresenceChannel.untrack?.();
+      supabaseClient?.removeChannel?.(staffPresenceChannel);
+    } catch (_) {}
+    staffPresenceChannel = null;
+  }
+  state.onlineUsers = [];
+}
+
+export function startStaffPresence(profile) {
+  const supabaseClient = getSupabaseClient();
+  if (!supabaseClient || typeof supabaseClient.channel !== "function" || !profile) return;
+
+  stopStaffPresence();
+  const userKey = String(profile.id || profile.email || "staff");
+  const roleDisplay = isStaffAdmin(profile)
+    ? "Administrator Sekolah"
+    : String(profile.jenis_guru || "Guru").trim();
+
+  try {
+    const channel = supabaseClient.channel("sapa-staff-presence", {
+      config: { presence: { key: userKey } }
+    });
+
+    channel.on("presence", { event: "sync" }, () => {
+      try {
+        const presenceState = channel.presenceState() || {};
+        const byId = new Map();
+        Object.values(presenceState).forEach((entries) => {
+          if (!Array.isArray(entries)) return;
+          entries.forEach((entry) => {
+            if (!entry || !entry.id) return;
+            byId.set(String(entry.id), entry);
+          });
+        });
+        state.onlineUsers = Array.from(byId.values());
+        if (state.activeMenu === "dashboard") {
+          const activeEl = document.activeElement;
+          const isEditing = activeEl && ["INPUT", "TEXTAREA", "SELECT"].includes(activeEl.tagName);
+          if (!isEditing) triggerRender();
+        }
+      } catch (_) {}
+    });
+
+    channel.subscribe(async (status) => {
+      if (status === "SUBSCRIBED") {
+        try {
+          await channel.track({
+            id: String(profile.id || userKey),
+            nama_lengkap: profile.nama_lengkap || "Pengguna",
+            roleDisplay,
+            foto_url: profile.foto_url || "",
+            onlineAt: new Date().toISOString()
+          });
+        } catch (_) {}
+      }
+    });
+
+    staffPresenceChannel = channel;
+  } catch (_) {}
+}
 
 export async function handleStaffLogin(identifierInput, passwordInput) {
   const idClean = String(identifierInput || "").trim();
@@ -98,6 +170,7 @@ export async function handleStaffLogin(identifierInput, passwordInput) {
     state.session = { role: "staff", profile: matched };
     state.settings.printIdentity = loadUserPrintIdentityFromStorageOrProfile(matched);
     localStorage.setItem("sapa_staff_session_v1", JSON.stringify(matched));
+    startStaffPresence(matched);
     await fetchAllData(false);
     showToast(`Selamat datang, ${matched.nama_lengkap}!`, "success");
   } catch (err) {
@@ -219,6 +292,7 @@ export function startStudentHeartbeat() {
 }
 
 export async function logoutSession(silent = false) {
+  stopStaffPresence();
   if (heartbeatIntervalId) {
     clearInterval(heartbeatIntervalId);
     heartbeatIntervalId = null;
@@ -251,6 +325,7 @@ export async function restoreSavedSession() {
       if (prof && prof.id) {
         state.session = { role: "staff", profile: prof };
         state.settings.printIdentity = loadUserPrintIdentityFromStorageOrProfile(prof);
+        startStaffPresence(prof);
         triggerRender();
         await fetchAllData(false);
         return true;
