@@ -2,7 +2,7 @@ import { FORCE_LOGOUT_PREFIX } from "../lib/config.js";
 import { getSupabaseClient } from "../lib/supabase.js";
 import { state, triggerRender } from "../state/store.js";
 import { escapeHtml, showToast } from "../utils/formatters.js";
-import { getAllowedClasses, getAllowedAssessmentsForStaff, getStudentDeviceConnectionStatus } from "../utils/permissions.js";
+import { getAllowedClasses, getAllowedAssessmentsForStaff, getStudentDeviceConnectionStatus, isAssessmentForClass } from "../utils/permissions.js";
 import { countAnsweredQuestions } from "../utils/scoring.js";
 import { fetchAllData } from "../services/dataService.js";
 
@@ -22,17 +22,15 @@ export function renderMonitoringPage() {
     return true;
   });
 
-  const targetAsms = fJudul === "ALL" ? allowedAsms.filter((a) => a.is_active) : allowedAsms.filter((a) => String(a.id) === String(fJudul));
+  const classFilteredAsms = fClass === "ALL" ? allowedAsms : allowedAsms.filter((a) => isAssessmentForClass(a, fClass));
+  const targetAsms = fJudul === "ALL" ? classFilteredAsms.filter((a) => a.is_active) : classFilteredAsms.filter((a) => String(a.id) === String(fJudul));
 
   students.forEach((stu) => {
     const dev = getStudentDeviceConnectionStatus(stu);
     if (fOnline === "ONLINE" && !dev.isOnline) return;
     if (fOnline === "OFFLINE" && dev.isOnline) return;
 
-    const stuAsms = targetAsms.filter((a) => {
-      const target = String(a.kelas_target || "Semua Kelas");
-      return target.toLowerCase() === "semua kelas" || target.split(",").map((x) => x.trim()).includes(stu.kelas);
-    });
+    const stuAsms = targetAsms.filter((a) => isAssessmentForClass(a, stu.kelas));
 
     if (stuAsms.length === 0) {
       rows.push({ stu, dev, asm: null, ses: null, answered: 0, totalQ: 0 });
@@ -68,7 +66,7 @@ export function renderMonitoringPage() {
         </select>
         <select id="mon-filter-judul" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
           <option value="ALL">Semua Asesmen Aktif</option>
-          ${allowedAsms.map((a) => `<option value="${a.id}" ${String(fJudul) === String(a.id) ? "selected" : ""}>${escapeHtml(a.judul)}</option>`).join("")}
+          ${classFilteredAsms.map((a) => `<option value="${a.id}" ${String(fJudul) === String(a.id) ? "selected" : ""}>${escapeHtml(a.judul)}</option>`).join("")}
         </select>
         <select id="mon-filter-online" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
           <option value="ALL" ${fOnline === "ALL" ? "selected" : ""}>Semua Status Perangkat</option>
@@ -131,10 +129,12 @@ export function renderMonitoringPage() {
                             <button type="button" data-mon-block="${stu.id}" class="px-2.5 py-1.5 rounded-xl ${
                               stu.is_blocked ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"
                             } text-xs font-semibold">${stu.is_blocked ? "Buka Blokir" : "Blokir"}</button>
-                            <button type="button" data-mon-reset-dev="${stu.id}" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Reset Perangkat</button>
+                            <button type="button" data-mon-reset-dev="${stu.id}" title="Reset sesi login/perangkat tanpa menghapus jawaban ujian"
+                              class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Reset Sesi</button>
                             ${
                               ses
-                                ? `<button type="button" data-mon-reset-exam="${ses.id}" data-mon-stu="${stu.id}" data-mon-asm="${asm?.id || ""}" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-semibold">Reset Sesi/Hasil</button>`
+                                ? `<button type="button" data-mon-reset-exam="${ses.id}" data-mon-stu="${stu.id}" data-mon-asm="${asm?.id || ""}" title="Hapus jawaban & hasil khusus pada paket asesmen ini saja"
+                                    class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-semibold">Reset Ujian</button>`
                                 : ""
                             }
                           </td>
@@ -157,11 +157,11 @@ export function renderMonitoringModals() {
     html += `
       <div class="fixed inset-0 z-[100020] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
-          <h3 class="text-base font-extrabold text-[#0B192C]">Reset Perangkat Murid?</h3>
-          <p class="text-xs sm:text-sm text-slate-600">Kunci perangkat <strong>${escapeHtml(stu.nama_lengkap)}</strong> akan dilepas agar murid dapat login ulang di perangkat lain.</p>
+          <h3 class="text-base font-extrabold text-[#0B192C]">Reset Sesi Login Murid?</h3>
+          <p class="text-xs sm:text-sm text-slate-600">Sesi login / kunci perangkat <strong>${escapeHtml(stu.nama_lengkap)}</strong> akan direset agar murid dapat masuk kembali di perangkat yang sama atau perangkat lain. <strong>Seluruh jawaban yang sudah tersimpan tetap aman dan tidak dihapus.</strong></p>
           <div class="flex justify-end gap-2">
             <button type="button" id="btn-cancel-reset-dev" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Batal</button>
-            <button type="button" id="btn-confirm-reset-dev" class="px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-bold">Ya, Reset</button>
+            <button type="button" id="btn-confirm-reset-dev" class="px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-bold">Ya, Reset Sesi</button>
           </div>
         </div>
       </div>
@@ -170,11 +170,12 @@ export function renderMonitoringModals() {
 
   if (state.modals.resetExamModal?.open && state.modals.resetExamModal.studentObj) {
     const stu = state.modals.resetExamModal.studentObj;
+    const targetAsm = state.data.assessments.find((a) => String(a.id) === String(state.modals.resetExamModal.assessmentId));
     html += `
       <div class="fixed inset-0 z-[100020] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
-          <h3 class="text-base font-extrabold text-rose-700">Reset Sesi &amp; Hasil Ujian?</h3>
-          <p class="text-xs sm:text-sm text-slate-600">Sesi, jawaban, pelanggaran, dan nilai ujian <strong>${escapeHtml(stu.nama_lengkap)}</strong> akan dihapus agar murid dapat mengulang dari awal.</p>
+          <h3 class="text-base font-extrabold text-rose-700">Reset Ujian Paket Ini?</h3>
+          <p class="text-xs sm:text-sm text-slate-600">Seluruh jawaban, progres, pelanggaran, dan hasil ujian <strong>${escapeHtml(stu.nama_lengkap)}</strong> khusus pada paket <strong>${escapeHtml(targetAsm?.judul || "yang dipilih")}</strong> akan dihapus agar murid dapat mengulang dari awal. Hasil pada paket asesmen lain tetap aman.</p>
           <div class="flex justify-end gap-2">
             <button type="button" id="btn-cancel-reset-exam" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Batal</button>
             <button type="button" id="btn-confirm-reset-exam" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Ya, Reset Ujian</button>
@@ -187,7 +188,11 @@ export function renderMonitoringModals() {
 }
 
 export function bindMonitoringEvents() {
-  document.getElementById("mon-filter-class")?.addEventListener("change", (e) => { state.filters.monClass = e.target.value; triggerRender(); });
+  document.getElementById("mon-filter-class")?.addEventListener("change", (e) => {
+    state.filters.monClass = e.target.value;
+    state.filters.monJudul = "ALL";
+    triggerRender();
+  });
   document.getElementById("mon-filter-judul")?.addEventListener("change", (e) => { state.filters.monJudul = e.target.value; triggerRender(); });
   document.getElementById("mon-filter-online")?.addEventListener("change", (e) => { state.filters.monOnlineStatus = e.target.value; triggerRender(); });
   document.getElementById("mon-filter-search")?.addEventListener("input", (e) => {
@@ -204,9 +209,26 @@ export function bindMonitoringEvents() {
       const stu = state.data.students.find((s) => String(s.id) === String(btn.getAttribute("data-mon-block")));
       if (!stu || !supabaseClient) return;
       const next = !stu.is_blocked;
-      await supabaseClient.from("students").update({ is_blocked: next }).eq("id", stu.id);
+      const stuUpdate = next ? { is_blocked: true } : { is_blocked: false, active_device_info: null, active_session_id: null };
+      await supabaseClient.from("students").update(stuUpdate).eq("id", stu.id);
+
+      // Saat dibuka blokirnya, pulihkan sesi ujian yang terkunci_pelanggaran agar murid bisa lanjut tanpa kehilangan jawaban & timer
+      if (!next) {
+        const lockedSessions = (state.data.exam_sessions || []).filter(
+          (x) => String(x.student_id) === String(stu.id) && (x.status === "terkunci_pelanggaran" || Number(x.pelanggaran_fokus || 0) >= 5)
+        );
+        await Promise.all(
+          lockedSessions.map((x) =>
+            supabaseClient
+              .from("exam_sessions")
+              .update({ status: "berlangsung", pelanggaran_fokus: 0 })
+              .eq("id", x.id)
+          )
+        );
+      }
+
       await fetchAllData(false);
-      showToast(next ? `${stu.nama_lengkap} diblokir.` : `Blokir ${stu.nama_lengkap} dibuka.`, "success");
+      showToast(next ? `${stu.nama_lengkap} diblokir.` : `Blokir ${stu.nama_lengkap} dibuka. Murid dapat login & melanjutkan ujian.`, "success");
     });
   });
 
@@ -224,7 +246,7 @@ export function bindMonitoringEvents() {
     await supabaseClient.from("students").update({ active_session_id: null, active_device_info: FORCE_LOGOUT_PREFIX + Date.now() }).eq("id", stu.id);
     state.modals.resetDeviceModal.open = false;
     await fetchAllData(false);
-    showToast("Perangkat murid berhasil direset.", "success");
+    showToast("Sesi login murid berhasil direset. Jawaban ujian tetap tersimpan.", "success");
   });
 
   document.querySelectorAll("[data-mon-reset-exam]").forEach((btn) => {
@@ -249,6 +271,6 @@ export function bindMonitoringEvents() {
     await supabaseClient.from("exam_sessions").delete().eq("id", rm.sessionId);
     state.modals.resetExamModal.open = false;
     await fetchAllData(false);
-    showToast("Sesi dan hasil ujian murid telah direset.", "success");
+    showToast("Ujian murid pada paket ini telah direset dari awal.", "success");
   });
 }
