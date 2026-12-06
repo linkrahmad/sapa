@@ -26,6 +26,9 @@ export const state = {
   showStaffPassword: false,
   loading: false,
   syncing: false,
+  lastSyncAt: null,
+  syncJustCompleted: false,
+  onlineUsers: [],
   activeMenu: "dashboard",
   expandedSidebarGroups: {
     assessments: true,
