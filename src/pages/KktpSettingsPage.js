@@ -1,6 +1,6 @@
 import { state, triggerRender } from "../state/store.js";
 import { escapeHtml, showToast } from "../utils/formatters.js";
-import { getAllowedClasses, getAllowedSubjects } from "../utils/permissions.js";
+import { getAllowedClasses, getAllowedSubjects, getSubjectShortLabel } from "../utils/permissions.js";
 import {
   buildKktpKey,
   getClassKktpConfig,
@@ -54,7 +54,7 @@ export function renderKktpSettingsPage() {
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Mata Pelajaran</label>
               <select id="page-kktp-mapel" class="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-semibold">
-                ${allowedSubjects.map((m) => `<option value="${escapeHtml(m)}" ${mapel === m ? "selected" : ""}>${escapeHtml(m)}</option>`).join("")}
+                ${allowedSubjects.map((m) => `<option value="${escapeHtml(m)}" ${mapel === m ? "selected" : ""}>${escapeHtml(getSubjectShortLabel(m))}</option>`).join("")}
               </select>
             </div>
             <div>
