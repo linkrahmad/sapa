@@ -239,14 +239,72 @@ async function startOrResumeStudentExam(assessmentId) {
   const asm = state.data.assessments.find((a) => String(a.id) === String(assessmentId));
   if (!asm) return;
 
-  const questions = state.data.questions
+function hasQuestionStimulus(q) {
+  return Boolean(
+    String(q?.stimulus_bacaan || "").trim() ||
+      String(q?.stimulus_img_url || "").trim() ||
+      String(q?.stimulus_group || "").trim()
+  );
+}
+
+/**
+ * Mengacak soal per kelompok tipe soal (PG, PGK, BS, MENJODOHKAN, ISIAN) agar tidak tercampur lintas tipe,
+ * serta menjaga urutan soal yang memiliki Stimulus / Teks Bacaan tetap berurutan (tidak diacak).
+ */
+function orderAndShuffleQuestionsForExam(rawQuestions) {
+  const sorted = [...(rawQuestions || [])].sort(
+    (a, b) => Number(a.urutan || 0) - Number(b.urutan || 0)
+  );
+  const typeOrder = [];
+  const groups = new Map();
+
+  sorted.forEach((q) => {
+    const tipe = String(q.tipe || "PG").trim().toUpperCase();
+    if (!groups.has(tipe)) {
+      typeOrder.push(tipe);
+      groups.set(tipe, []);
+    }
+    groups.get(tipe).push(q);
+  });
+
+  const result = [];
+  typeOrder.forEach((tipe) => {
+    const items = groups.get(tipe) || [];
+    const freeIndices = [];
+    const freePool = [];
+
+    items.forEach((q, idx) => {
+      if (!hasQuestionStimulus(q)) {
+        freeIndices.push(idx);
+        freePool.push(q);
+      }
+    });
+
+    for (let i = freePool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [freePool[i], freePool[j]] = [freePool[j], freePool[i]];
+    }
+
+    const arranged = [...items];
+    freeIndices.forEach((slotIdx, poolIdx) => {
+      arranged[slotIdx] = freePool[poolIdx];
+    });
+    result.push(...arranged);
+  });
+
+  return result;
+}
+
+  const rawQuestions = state.data.questions
     .filter((q) => String(q.assessment_id) === String(asm.id))
     .sort((a, b) => Number(a.urutan || 0) - Number(b.urutan || 0));
 
-  if (questions.length === 0) {
+  if (rawQuestions.length === 0) {
     showToast("Paket asesmen ini belum memiliki butir soal.", "warning");
     return;
   }
+
+  const questions = orderAndShuffleQuestionsForExam(rawQuestions);
 
   let ses = state.data.exam_sessions.find(
     (s) => String(s.assessment_id) === String(asm.id) && String(s.student_id) === String(student.id)
