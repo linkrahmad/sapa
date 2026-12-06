@@ -26,6 +26,8 @@ export const state = {
   showStaffPassword: false,
   loading: false,
   syncing: false,
+  isOnline: typeof navigator !== "undefined" ? navigator.onLine : true,
+  serverConnected: true,
   lastSyncAt: null,
   syncJustCompleted: false,
   onlineUsers: [],
@@ -140,6 +142,8 @@ export const state = {
 
   modals: {
     logoutConfirmModal: { open: false },
+    onlineHistoryModal: { open: false },
+    adminAccountConfirm: { open: false, action: "", targetId: "", targetName: "" },
     presentAllConfirmModal: { open: false, kelas: "", tanggal: "", totalStudents: 0, existingCount: 0, changedCount: 0 },
     resetDeviceModal: { open: false, studentObj: null },
     resetExamModal: { open: false, studentObj: null, sessionId: "", assessmentId: "" },
