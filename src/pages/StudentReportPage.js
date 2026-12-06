@@ -1,6 +1,6 @@
 import { state, triggerRender } from "../state/store.js";
 import { escapeHtml, formatScoreNumber, showToast } from "../utils/formatters.js";
-import { isAdminUser, getAllowedClasses, getAllowedSubjects } from "../utils/permissions.js";
+import { isAdminUser, getAllowedClasses, getAllowedSubjects, getSubjectShortLabel } from "../utils/permissions.js";
 import { computeStudentReportData, saveStudentManualScore } from "../utils/reportCard.js";
 import { exportStudentReportExcel, exportStudentReportPdf, exportStudentReportDocx } from "../services/exportService.js";
 
@@ -68,7 +68,7 @@ export function renderStudentReportPage() {
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Mata Pelajaran (Terpisah per Mapel)</label>
           <select id="report-filter-mapel" class="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-semibold">
-            ${allowedSubjects.map((m) => `<option value="${escapeHtml(m)}" ${ctx.mapel === m ? "selected" : ""}>${escapeHtml(m)}</option>`).join("")}
+            ${allowedSubjects.map((m) => `<option value="${escapeHtml(m)}" ${ctx.mapel === m ? "selected" : ""}>${escapeHtml(getSubjectShortLabel(m))}</option>`).join("")}
           </select>
         </div>
       </div>
