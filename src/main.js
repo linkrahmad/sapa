@@ -23,6 +23,7 @@ import { renderCommonModals, bindCommonModalEvents } from "./components/CommonMo
 import { renderDocumentPreviewModal, bindDocumentPreviewEvents } from "./components/DocumentPreviewModal.js";
 
 function renderApp() {
+  document.body.classList.toggle("sapa-dark", state.theme === "dark");
   const root = document.getElementById("sapa-root");
   if (!root) return;
 
