@@ -160,19 +160,44 @@ export function renderStaffShell(mainContentHtml) {
           })()}
         </nav>
 
-        <!-- STICKY BOTTOM FOOTER: IDENTITAS AKUN & TOMBOL KELUAR -->
+        <!-- STICKY BOTTOM FOOTER: THEME SWITCH, IDENTITAS AKUN, & TOMBOL KELUAR -->
         <div class="shrink-0 p-3 border-t border-blue-900/50 bg-[#081220]/95 space-y-2.5">
+          <!-- SEGMENTED LIGHT / DARK SWITCH -->
+          <div class="${collapsed ? "lg:hidden" : ""} grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/[0.07] border border-blue-800/40" role="group" aria-label="Pilih Tema Tampilan">
+            <button type="button" data-set-theme="light" aria-pressed="${state.theme !== "dark" ? "true" : "false"}"
+              class="min-h-[34px] rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                state.theme !== "dark"
+                  ? "bg-amber-400 text-slate-950 shadow-xs"
+                  : "text-slate-300 hover:text-white"
+              }">
+              <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+              <span>Light</span>
+            </button>
+            <button type="button" data-set-theme="dark" aria-pressed="${state.theme === "dark" ? "true" : "false"}"
+              class="min-h-[34px] rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                state.theme === "dark"
+                  ? "bg-[#2563EB] text-white shadow-xs"
+                  : "text-slate-300 hover:text-white"
+              }">
+              <i data-lucide="moon" class="w-3.5 h-3.5"></i>
+              <span>Dark</span>
+            </button>
+          </div>
+
           <div title="${escapeHtml(prof.nama_lengkap)} — ${escapeHtml(roleDisplay)}"
             class="p-2.5 rounded-2xl bg-white/[0.06] border border-blue-800/40 flex items-center ${
               collapsed ? "gap-2.5 lg:justify-center lg:p-2" : "gap-3"
             }">
-            ${
-              avatarUrl
-                ? `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(prof.nama_lengkap)}" class="w-9 h-9 rounded-xl object-cover border border-blue-400/40 shrink-0" />`
-                : `<div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs border border-blue-300/30">
-                    ${escapeHtml(initials)}
-                  </div>`
-            }
+            <div class="relative shrink-0">
+              ${
+                avatarUrl
+                  ? `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(prof.nama_lengkap)}" class="w-9 h-9 rounded-xl object-cover border border-blue-400/40" />`
+                  : `<div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-xs border border-blue-300/30">
+                      ${escapeHtml(initials)}
+                    </div>`
+              }
+              <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#081220]" title="Sedang Aktif"></span>
+            </div>
             <div class="min-w-0 flex-1 ${collapsed ? "lg:hidden" : ""}">
               <div class="text-xs font-bold text-white truncate leading-tight">${escapeHtml(prof.nama_lengkap)}</div>
               <div class="text-[11px] text-blue-300 truncate mt-0.5 font-medium">${escapeHtml(roleDisplay)}</div>
@@ -210,6 +235,11 @@ export function renderStaffShell(mainContentHtml) {
           </div>
 
           <div class="flex items-center gap-2.5 shrink-0">
+            <button type="button" data-set-theme="${state.theme === "dark" ? "light" : "dark"}" aria-label="Ganti Tema Light atau Dark" title="${state.theme === "dark" ? "Beralih ke Light Mode" : "Beralih ke Dark Mode"}"
+              class="min-w-[40px] min-h-[40px] px-2.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-2xs transition">
+              <i data-lucide="${state.theme === "dark" ? "sun" : "moon"}" class="w-4 h-4 ${state.theme === "dark" ? "text-amber-400" : "text-[#0B192C]"}"></i>
+              <span class="hidden md:inline">${state.theme === "dark" ? "Light" : "Dark"}</span>
+            </button>
             ${
               admin
                 ? `<button type="button" id="btn-open-principal-settings" aria-label="Pengaturan Kepala Sekolah"
@@ -350,6 +380,16 @@ export function bindStaffShellEvents() {
         return;
       }
       state.expandedSidebarGroups[gid] = !state.expandedSidebarGroups[gid];
+      triggerRender();
+    });
+  });
+
+  document.querySelectorAll("[data-set-theme]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const nextTheme = btn.getAttribute("data-set-theme") === "dark" ? "dark" : "light";
+      state.theme = nextTheme;
+      localStorage.setItem("sapa_theme_v1", nextTheme);
+      document.body.classList.toggle("sapa-dark", nextTheme === "dark");
       triggerRender();
     });
   });
