@@ -2,6 +2,7 @@ import { SUBJECT_OPTIONS, DEFAULT_SCHOOL_IDENTITY } from "../lib/config.js";
 import { getSupabaseClient } from "../lib/supabase.js";
 import { state, triggerRender } from "../state/store.js";
 import { showToast } from "../utils/formatters.js";
+import { updateLiveStatusDOM } from "../layouts/StaffShell.js";
 
 let autoSyncChannel = null;
 let autoSyncIntervalId = null;
@@ -84,12 +85,23 @@ export function startAutoSync() {
     }
   }, 45000);
 
-  // 3. Auto-sync saat koneksi online kembali atau tab kembali aktif
+  // 3. Auto-sync saat koneksi online/offline berubah atau tab kembali aktif
   if (!autoSyncListenersBound) {
     autoSyncListenersBound = true;
-    window.addEventListener("online", () => scheduleBackgroundAutoSync(400));
+    window.addEventListener("offline", () => {
+      state.isOnline = false;
+      state.serverConnected = false;
+      state.syncing = false;
+      state.syncJustCompleted = false;
+      updateLiveStatusDOM();
+    });
+    window.addEventListener("online", () => {
+      state.isOnline = true;
+      updateLiveStatusDOM();
+      scheduleBackgroundAutoSync(350);
+    });
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && state.session) {
+      if (document.visibilityState === "visible" && state.session && navigator.onLine) {
         scheduleBackgroundAutoSync(500);
       }
     });
@@ -98,14 +110,26 @@ export function startAutoSync() {
 
 /**
  * Sinkronisasi data dari Supabase secara role-aware.
- * Untuk murid: mengutamakan view `questions_student` agar kunci_jawaban tidak terkirim ke client.
+ * Mode background: 100% silent state update tanpa triggerRender() agar scroll, animasi, dan fokus input tidak terganggu.
  */
 export async function fetchAllData(notify = false, { background = false } = {}) {
   const supabaseClient = getSupabaseClient();
   if (!supabaseClient) return;
 
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    state.isOnline = false;
+    state.serverConnected = false;
+    state.syncing = false;
+    updateLiveStatusDOM();
+    if (notify) showToast("Jaringan terputus (Offline). Periksa koneksi internet Anda.", "error");
+    return;
+  }
+
+  state.isOnline = true;
   state.syncing = true;
-  if (!background || !isUserTypingInForm()) {
+  if (background) {
+    updateLiveStatusDOM();
+  } else {
     triggerRender();
   }
 
@@ -235,19 +259,34 @@ export async function fetchAllData(notify = false, { background = false } = {}) 
       }
     } catch (_) {}
 
+    const coreErrors = [clsRes.error, asmRes.error].filter(Boolean);
+    const hasNetworkFailure =
+      coreErrors.length === 2 &&
+      coreErrors.some((e) => /fetch|network|offline|timeout/i.test(String(e?.message || "")));
+
+    if (hasNetworkFailure) {
+      throw new Error(coreErrors[0]?.message || "Tidak dapat terhubung ke server SAPA");
+    }
+
+    state.isOnline = typeof navigator !== "undefined" ? navigator.onLine : true;
+    state.serverConnected = true;
     state.lastSyncAt = new Date().toISOString();
     state.syncJustCompleted = true;
     setTimeout(() => {
       state.syncJustCompleted = false;
-      if (!isUserTypingInForm()) triggerRender();
+      updateLiveStatusDOM();
     }, 2500);
 
     if (notify) showToast("Data berhasil disinkronkan dari server.", "success");
   } catch (err) {
+    state.serverConnected = false;
+    if (typeof navigator !== "undefined") state.isOnline = navigator.onLine;
     if (notify) showToast("Gagal menyinkronkan data: " + (err.message || "Kesalahan jaringan"), "error");
   } finally {
     state.syncing = false;
-    if (!background || !isUserTypingInForm()) {
+    if (background) {
+      updateLiveStatusDOM();
+    } else {
       triggerRender();
     }
   }
