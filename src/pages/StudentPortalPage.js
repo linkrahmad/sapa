@@ -347,7 +347,6 @@ async function finishAndSubmitActiveExam(isAutoTimeout = false) {
 
   state._isAuthorizedExamExit = true;
   stopExamTimersAndListeners();
-  await exitExamFullscreenSafe();
 
   state._submitConfirmOpen = false;
   state._activeExam = null;
@@ -540,6 +539,9 @@ async function startOrResumeStudentExam(assessmentId) {
     currentIndex: 0,
     answers: savedAnswers,
     doubtful: savedDoubtful,
+    jodohShuffledRight: {},
+    jodohSelectedLeft: null,
+    jodohSelectedRight: null,
     violations: Number(ses.pelanggaran_fokus || 0),
     examStartMs: timing.startMs,
     examEndMs: timing.endMs,
@@ -569,12 +571,26 @@ export function renderStudentPortalPage() {
   const jkLabel = String(stu.jenis_kelamin || "L").toUpperCase() === "P" ? "Perempuan" : "Laki-laki";
   const initials = getProfileInitials(stu.nama_lengkap);
 
-  const myAssessments = state.data.assessments.filter((a) => {
-    if (!a.is_active) return false;
-    const target = String(a.kelas_target || "Semua Kelas").trim();
-    if (target.toLowerCase() === "semua kelas") return true;
-    return target.split(",").map((s) => s.trim()).includes(stu.kelas);
-  });
+  const myAssessments = state.data.assessments
+    .filter((a) => {
+      if (!a.is_active) return false;
+      const target = String(a.kelas_target || "Semua Kelas").trim();
+      if (target.toLowerCase() === "semua kelas") return true;
+      return target.split(",").map((s) => s.trim()).includes(stu.kelas);
+    })
+    .sort((a, b) => {
+      const getPriority = (asmObj) => {
+        const ses = state.data.exam_sessions.find(
+          (s) => String(s.assessment_id) === String(asmObj.id) && String(s.student_id) === String(stu.id)
+        );
+        const st = ses?.status || "belum";
+        if (st === "berlangsung") return 0;
+        if (st === "belum") return 1;
+        if (st === "terkunci_pelanggaran") return 2;
+        return 3;
+      };
+      return getPriority(a) - getPriority(b);
+    });
 
   const ongoingCount = myAssessments.filter((a) =>
     state.data.exam_sessions.some((s) => String(s.assessment_id) === String(a.id) && String(s.student_id) === String(stu.id) && s.status === "berlangsung")
@@ -585,129 +601,129 @@ export function renderStudentPortalPage() {
   const isFullscreenNow = typeof document !== "undefined" ? Boolean(document.fullscreenElement) : true;
 
   return `
-    <div class="min-h-screen bg-[#f6f5f0] p-4 sm:p-6 lg:p-8">
-      <div class="max-w-6xl mx-auto space-y-6 sapa-page-enter">
-        <!-- HEADER PROFIL MURID (MODERN & LENGKAP) -->
-        <header class="relative overflow-hidden rounded-3xl sapa-banner-aurora text-white p-5 sm:p-7 shadow-soft border border-blue-700/40">
+    <div id="sapa-portal-home" class="min-h-screen bg-[#f6f5f0] p-3 sm:p-5">
+      <div class="max-w-6xl mx-auto space-y-4 sapa-page-enter">
+        <!-- HEADER PROFIL MURID (RINGKAS & LENGKAP) -->
+        <header class="relative overflow-hidden rounded-2xl sapa-banner-aurora text-white p-4 sm:p-5 shadow-soft border border-blue-700/40">
           <div class="sapa-aurora-orb sapa-aurora-orb-1 pointer-events-none"></div>
           <div class="sapa-aurora-orb sapa-aurora-orb-2 pointer-events-none"></div>
 
-          <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
-            <div class="flex items-start sm:items-center gap-4 min-w-0">
+          <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0">
               <div class="relative shrink-0">
                 ${
                   stu.foto_url
-                    ? `<img src="${escapeHtml(stu.foto_url)}" alt="${escapeHtml(stu.nama_lengkap)}" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-white/30 shadow-md" />`
-                    : `<div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-blue-400 to-indigo-600 text-white font-extrabold text-lg flex items-center justify-center border-2 border-white/30 shadow-md">
+                    ? `<img src="${escapeHtml(stu.foto_url)}" alt="${escapeHtml(stu.nama_lengkap)}" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border-2 border-white/30 shadow-md" />`
+                    : `<div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-blue-400 to-indigo-600 text-white font-extrabold text-base flex items-center justify-center border-2 border-white/30 shadow-md">
                         ${escapeHtml(initials)}
                       </div>`
                 }
-                <span class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-400 ring-2 ring-[#102344]" title="Portal Aktif"></span>
+                <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-[#102344]" title="Portal Aktif"></span>
               </div>
 
-              <div class="min-w-0 space-y-1.5">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="sapa-badge-nowrap px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-blue-100">
+              <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="sapa-badge-nowrap px-2 py-0.5 rounded-full bg-white/15 border border-white/20 text-[10px] font-bold uppercase tracking-wider text-blue-100">
                     ${escapeHtml(schoolName)}
                   </span>
-                  <span class="sapa-badge-nowrap px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-300/30 text-[10px] sm:text-[11px] font-semibold text-emerald-200 inline-flex items-center gap-1">
+                  <span class="sapa-badge-nowrap px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-300/30 text-[10px] font-semibold text-emerald-200 inline-flex items-center gap-1">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span>Portal Ujian CBT</span>
+                    <span>Portal CBT</span>
                   </span>
                 </div>
 
-                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white truncate">
+                <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white truncate">
                   ${escapeHtml(stu.nama_lengkap || "Peserta Ujian")}
                 </h1>
 
-                <div class="flex flex-wrap items-center gap-2 text-xs text-blue-100">
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 font-semibold">
-                    <i data-lucide="user" class="w-3.5 h-3.5 text-blue-200"></i>
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-blue-100">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/10 border border-white/15 font-semibold">
+                    <i data-lucide="user" class="w-3 h-3 text-blue-200"></i>
                     <span>${escapeHtml(jkLabel)}</span>
                   </span>
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 font-semibold">
-                    <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-blue-200"></i>
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/10 border border-white/15 font-semibold">
+                    <i data-lucide="graduation-cap" class="w-3 h-3 text-blue-200"></i>
                     <span>Kelas ${escapeHtml(kelasClean || "-")}</span>
                   </span>
                 </div>
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
               <button type="button" data-set-theme="${state.theme === "dark" ? "light" : "dark"}" aria-label="Ganti Tema Light atau Dark" title="${state.theme === "dark" ? "Beralih ke Light Mode" : "Beralih ke Dark Mode"}"
-                class="min-h-[42px] px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 backdrop-blur-xs transition">
-                <i data-lucide="${state.theme === "dark" ? "sun" : "moon"}" class="w-4 h-4 ${state.theme === "dark" ? "text-amber-300" : "text-blue-100"}"></i>
+                class="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 backdrop-blur-xs transition">
+                <i data-lucide="${state.theme === "dark" ? "sun" : "moon"}" class="w-3.5 h-3.5 ${state.theme === "dark" ? "text-amber-300" : "text-blue-100"}"></i>
                 <span>${state.theme === "dark" ? "Light" : "Dark"}</span>
               </button>
               <button type="button" id="btn-logout-student"
-                class="min-h-[42px] px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-600 text-rose-100 hover:text-white border border-rose-400/35 text-xs font-bold inline-flex items-center gap-2 transition">
-                <i data-lucide="log-out" class="w-4 h-4"></i>
+                class="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-600 text-rose-100 hover:text-white border border-rose-400/35 text-xs font-bold inline-flex items-center gap-1.5 transition">
+                <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                 <span>Keluar Portal</span>
               </button>
             </div>
           </div>
         </header>
 
-        <!-- BANNER PENGINGAT LAYAR PENUH HALUS (TANPA PELANGGARAN) -->
-        <div id="portal-fullscreen-reminder" class="${isFullscreenNow ? "hidden" : ""} rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5 text-xs text-amber-900">
-            <i data-lucide="maximize" class="w-4 h-4 text-amber-600 shrink-0"></i>
-            <span>Untuk kenyamanan dan kesiapan ujian CBT, gunakan tampilan <strong>Layar Penuh (Fullscreen)</strong>.</span>
+        <!-- BANNER PENGINGAT LAYAR PENUH HALUS (HANYA TAMPIL JIKA BELUM FULLSCREEN) -->
+        <div id="portal-fullscreen-reminder" class="${isFullscreenNow ? "hidden" : ""} rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs text-amber-900">
+            <i data-lucide="maximize" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+            <span>Gunakan tampilan <strong>Layar Penuh (Fullscreen)</strong> untuk kesiapan ujian CBT.</span>
           </div>
           <button type="button" id="btn-portal-reenter-fullscreen"
-            class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition">
+            class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition">
             Aktifkan Layar Penuh
           </button>
         </div>
 
-        <!-- RINGKASAN STATUS & KESIAPAN UJIAN -->
-        <section class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center justify-between gap-3">
+        <!-- RINGKASAN STATUS COMPACT -->
+        <section class="grid grid-cols-3 gap-2.5 sm:gap-3">
+          <div class="bg-white rounded-xl px-3.5 py-2.5 border border-slate-200/90 shadow-2xs flex items-center justify-between gap-2">
             <div>
-              <div class="text-xs font-semibold text-slate-500">Asesmen Tersedia</div>
-              <div class="text-2xl font-extrabold text-[#0B192C] sapa-tabular mt-0.5">${myAssessments.length}</div>
+              <div class="text-[11px] font-semibold text-slate-500">Tersedia</div>
+              <div class="text-lg sm:text-xl font-extrabold text-[#0B192C] sapa-tabular leading-tight">${myAssessments.length}</div>
             </div>
-            <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center">
-              <i data-lucide="book-open-check" class="w-5 h-5"></i>
+            <div class="w-8 h-8 rounded-lg bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
+              <i data-lucide="book-open-check" class="w-4 h-4"></i>
             </div>
           </div>
-          <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center justify-between gap-3">
+          <div class="bg-white rounded-xl px-3.5 py-2.5 border border-slate-200/90 shadow-2xs flex items-center justify-between gap-2">
             <div>
-              <div class="text-xs font-semibold text-slate-500">Sedang Berlangsung</div>
-              <div class="text-2xl font-extrabold text-amber-600 sapa-tabular mt-0.5">${ongoingCount}</div>
+              <div class="text-[11px] font-semibold text-slate-500">Berlangsung</div>
+              <div class="text-lg sm:text-xl font-extrabold text-amber-600 sapa-tabular leading-tight">${ongoingCount}</div>
             </div>
-            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-              <i data-lucide="clock" class="w-5 h-5"></i>
+            <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+              <i data-lucide="clock" class="w-4 h-4"></i>
             </div>
           </div>
-          <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center justify-between gap-3">
+          <div class="bg-white rounded-xl px-3.5 py-2.5 border border-slate-200/90 shadow-2xs flex items-center justify-between gap-2">
             <div>
-              <div class="text-xs font-semibold text-slate-500">Selesai Dikerjakan</div>
-              <div class="text-2xl font-extrabold text-emerald-600 sapa-tabular mt-0.5">${doneCount}</div>
+              <div class="text-[11px] font-semibold text-slate-500">Selesai</div>
+              <div class="text-lg sm:text-xl font-extrabold text-emerald-600 sapa-tabular leading-tight">${doneCount}</div>
             </div>
-            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
             </div>
           </div>
         </section>
 
-        <!-- DAFTAR ASESMEN AKTIF -->
-        <section class="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-5">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <!-- DAFTAR ASESMEN AKTIF (PADAT & TERURUT PRIORITAS) -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div>
-              <h2 class="text-base sm:text-lg font-extrabold text-[#0B192C]">Daftar Asesmen Aktif Kelas ${escapeHtml(kelasClean || "-")}</h2>
-              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Pilih asesmen yang tersedia untuk memulai atau melanjutkan ujian. Pastikan membaca doa sebelum memulai.</p>
+              <h2 class="text-sm sm:text-base font-extrabold text-[#0B192C]">Daftar Asesmen Aktif Kelas ${escapeHtml(kelasClean || "-")}</h2>
+              <p class="text-[11px] sm:text-xs text-slate-500">Asesmen berlangsung &amp; aktif ditampilkan paling atas.</p>
             </div>
-            <div class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-600 inline-flex items-center gap-1.5">
+            <div class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-600 inline-flex items-center gap-1.5">
               <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
               <span>Mode CBT Terawasi</span>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
             ${
               myAssessments.length === 0
-                ? `<div class="md:col-span-2 lg:col-span-3 py-12 text-center text-sm text-slate-400 border border-dashed border-slate-200 rounded-2xl">Belum ada asesmen aktif untuk kelas Anda.</div>`
+                ? `<div class="sm:col-span-2 lg:col-span-3 xl:col-span-4 py-10 text-center text-sm text-slate-400 border border-dashed border-slate-200 rounded-2xl">Belum ada asesmen aktif untuk kelas Anda.</div>`
                 : myAssessments
                     .map((a) => {
                       const ses = state.data.exam_sessions.find(
@@ -720,53 +736,47 @@ export function renderStudentPortalPage() {
 
                       const statusBadge =
                         status === "selesai"
-                          ? `<span class="sapa-badge-nowrap px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold inline-flex items-center gap-1">
+                          ? `<span class="sapa-badge-nowrap px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold inline-flex items-center gap-1">
                               <i data-lucide="check-circle-2" class="w-3 h-3"></i>
                               <span>Selesai</span>
                             </span>`
                           : status === "terkunci_pelanggaran"
-                          ? `<span class="sapa-badge-nowrap px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 text-[11px] font-bold">Terkunci</span>`
+                          ? `<span class="sapa-badge-nowrap px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 text-[10px] font-bold">Terkunci</span>`
                           : isOngoing
-                          ? `<span class="sapa-badge-nowrap px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-[11px] font-bold inline-flex items-center gap-1.5">
+                          ? `<span class="sapa-badge-nowrap px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-bold inline-flex items-center gap-1">
                               <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                              <span>Sedang Berlangsung</span>
+                              <span>Berlangsung</span>
                             </span>`
-                          : `<span class="sapa-badge-nowrap px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">Belum Dikerjakan</span>`;
+                          : `<span class="sapa-badge-nowrap px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">Aktif</span>`;
 
                       return `
-                        <div class="p-5 rounded-2xl border ${
+                        <div class="p-4 rounded-2xl border ${
                           isOngoing
                             ? "border-amber-300 bg-amber-50/30 ring-1 ring-amber-300/40"
                             : status === "selesai"
-                            ? "border-emerald-200 bg-emerald-50/20"
+                            ? "border-emerald-200/80 bg-emerald-50/15 opacity-90"
                             : "border-slate-200/90 bg-slate-50/60"
-                        } flex flex-col justify-between gap-4 shadow-2xs hover:shadow-md transition">
-                          <div class="space-y-2.5">
-                            <div class="flex items-start justify-between gap-2">
-                              <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#0B192C] border border-blue-200/70 text-[11px] font-bold">
+                        } flex flex-col justify-between gap-3 shadow-2xs hover:shadow-md transition">
+                          <div class="space-y-2">
+                            <div class="flex items-start justify-between gap-1.5">
+                              <span class="px-2 py-0.5 rounded-md bg-blue-50 text-[#0B192C] border border-blue-200/70 text-[10px] font-bold truncate max-w-[160px]" title="${escapeHtml(a.mata_pelajaran)}">
                                 ${escapeHtml(a.mata_pelajaran)}
                               </span>
                               ${statusBadge}
                             </div>
 
-                            <h3 class="text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(a.judul)}</h3>
+                            <h3 class="text-sm font-extrabold text-slate-900 leading-snug line-clamp-2">${escapeHtml(a.judul)}</h3>
 
-                            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 font-medium">
-                              <span class="inline-flex items-center gap-1">
-                                <i data-lucide="file-question" class="w-3.5 h-3.5 text-slate-400"></i>
-                                <span>${qCount} Soal</span>
-                              </span>
+                            <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 font-medium">
+                              <span>${qCount} Soal</span>
                               <span>&bull;</span>
-                              <span class="inline-flex items-center gap-1">
-                                <i data-lucide="timer" class="w-3.5 h-3.5 text-slate-400"></i>
-                                <span>Durasi ${a.durasi || 60} Menit</span>
-                              </span>
+                              <span>${a.durasi || 60} Menit</span>
                             </div>
 
                             ${
                               isOngoing && timing
-                                ? `<div class="px-3 py-2 rounded-xl bg-amber-100/80 border border-amber-300 text-amber-900 text-xs font-extrabold inline-flex items-center gap-2 w-full">
-                                    <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0"></span>
+                                ? `<div class="px-2.5 py-1.5 rounded-lg bg-amber-100/80 border border-amber-300 text-amber-900 text-[11px] font-extrabold inline-flex items-center gap-1.5 w-full">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse shrink-0"></span>
                                     <span data-portal-timer-asm="${a.id}" data-end-ms="${timing.endMs}" data-ses-id="${ses.id}" class="sapa-tabular">
                                       Sisa Waktu: ${formatDurationClock(timing.remainingSeconds)}
                                     </span>
@@ -777,16 +787,16 @@ export function renderStudentPortalPage() {
 
                           ${
                             status === "selesai"
-                              ? `<div class="py-2.5 px-4 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold text-center border border-emerald-200">✓ Ujian Telah Diselesaikan</div>`
+                              ? `<div class="py-2 px-3 rounded-xl bg-emerald-100 text-emerald-800 text-[11px] font-bold text-center border border-emerald-200">✓ Selesai Dikerjakan</div>`
                               : status === "terkunci_pelanggaran"
-                              ? `<div class="py-2.5 px-4 rounded-xl bg-rose-100 text-rose-800 text-xs font-bold text-center border border-rose-200">Terkunci Pengawas</div>`
+                              ? `<div class="py-2 px-3 rounded-xl bg-rose-100 text-rose-800 text-[11px] font-bold text-center border border-rose-200">Terkunci Pengawas</div>`
                               : `<button type="button" data-student-start-exam="${a.id}" data-is-resume="${isOngoing ? "1" : "0"}"
-                                  class="w-full py-2.5 px-4 rounded-xl ${
+                                  class="w-full py-2 px-3 rounded-xl ${
                                     isOngoing
                                       ? "bg-amber-500 hover:bg-amber-600 text-white"
                                       : "bg-[#2563EB] hover:bg-blue-700 text-white"
-                                  } text-xs font-bold inline-flex items-center justify-center gap-2 shadow-xs transition">
-                                  <i data-lucide="${isOngoing ? "play-circle" : "arrow-right-circle"}" class="w-4 h-4"></i>
+                                  } text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs transition">
+                                  <i data-lucide="${isOngoing ? "play-circle" : "arrow-right-circle"}" class="w-3.5 h-3.5"></i>
                                   <span>${isOngoing ? "Lanjutkan Ujian" : "Mulai Ujian"}</span>
                                 </button>`
                           }
@@ -982,22 +992,114 @@ function renderExamQuestionInput(q, tipe, meta, ans) {
 
   if (tipe === "JODOH") {
     const pairs = Array.isArray(meta.jodohItems) ? meta.jodohItems : [];
-    const rightChoices = pairs.map((p) => p.kanan).filter(Boolean);
     const ansObj = typeof ans === "object" && ans !== null ? ans : {};
-    return pairs
-      .map(
-        (p, idx) => `
-      <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-        <div class="text-sm font-semibold text-slate-800">${idx + 1}. ${escapeHtml(p.kiri)}</div>
-        <select data-exam-jodoh-idx="${idx}" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold">
-          <option value="">-- Pilih Pasangan --</option>
-          ${rightChoices
-            .map((r) => `<option value="${escapeHtml(r)}" ${ansObj[idx] === r ? "selected" : ""}>${escapeHtml(r)}</option>`)
-            .join("")}
-        </select>
-      </div>`
-      )
-      .join("");
+    const ex = state._activeExam;
+    if (ex && !ex.jodohShuffledRight[q.id]) {
+      const pool = pairs
+        .filter((p) => String(p.kanan || "").trim())
+        .map((p) => ({ value: p.kanan, img: p.kananImg || "" }));
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      ex.jodohShuffledRight[q.id] = pool;
+    }
+    const rightChoices = (ex?.jodohShuffledRight?.[q.id] || pairs.map((p) => ({ value: p.kanan, img: p.kananImg || "" }))).filter((r) => r.value);
+    const pairColors = ["#2563EB", "#10B981", "#F59E0B", "#EC4899", "#8B5CF6", "#06B6D4"];
+    const selLeft = ex?.jodohSelectedLeft;
+    const selRight = ex?.jodohSelectedRight;
+
+    const getColorForLeft = (lIdx) => pairColors[lIdx % pairColors.length];
+    const pairedLeftForRight = (rVal) => {
+      const found = Object.entries(ansObj).find(([, v]) => String(v) === String(rVal));
+      return found ? Number(found[0]) : -1;
+    };
+
+    return `
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-slate-500 font-medium">Klik item di <strong>Kolom Kiri</strong> lalu klik pasangannya di <strong>Kolom Kanan</strong> untuk menarik garis.</span>
+          <button type="button" id="btn-reset-jodoh-all" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-[11px] font-bold inline-flex items-center gap-1 transition">
+            <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+            <span>Reset Semua Pasangan</span>
+          </button>
+        </div>
+
+        <div id="exam-jodoh-board" class="relative grid grid-cols-2 gap-8 sm:gap-14 items-start py-2">
+          <svg id="exam-jodoh-svg" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+
+          <!-- KOLOM KIRI -->
+          <div class="space-y-2.5 relative z-20">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 px-1">Pernyataan (Kiri)</div>
+            ${pairs
+              .map((p, idx) => {
+                const isPaired = Boolean(ansObj[idx]);
+                const isSel = selLeft === idx;
+                const color = getColorForLeft(idx);
+                return `
+                  <div class="relative flex items-center">
+                    <button type="button" data-jodoh-left-idx="${idx}"
+                      style="${isPaired ? `border-color:${color};` : ""}"
+                      class="w-full text-left p-3 pr-5 rounded-xl border text-xs sm:text-sm font-semibold transition flex flex-col gap-1.5 ${
+                        isSel
+                          ? "bg-blue-50 border-[#2563EB] ring-2 ring-[#2563EB]/30"
+                          : isPaired
+                          ? "bg-white border-2 shadow-2xs"
+                          : "bg-white border-slate-200 hover:border-blue-300"
+                      }">
+                      <div class="flex items-start justify-between gap-2">
+                        <span>${idx + 1}. ${escapeHtml(p.kiri)}</span>
+                        ${
+                          isPaired
+                            ? `<span data-jodoh-unlink-idx="${idx}" title="Lepas pasangan" class="shrink-0 w-5 h-5 rounded-full bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white text-[11px] font-extrabold inline-flex items-center justify-center cursor-pointer">×</span>`
+                            : ""
+                        }
+                      </div>
+                      ${p.kiriImg ? `<img src="${escapeHtml(p.kiriImg)}" class="max-h-20 rounded-lg border border-slate-200" />` : ""}
+                    </button>
+                    <span data-jodoh-left-dot="${idx}"
+                      style="background-color:${isPaired || isSel ? color : "#cbd5e1"};"
+                      class="w-3.5 h-3.5 rounded-full border-2 border-white shadow-xs -ml-2 shrink-0 z-30"></span>
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+
+          <!-- KOLOM KANAN -->
+          <div class="space-y-2.5 relative z-20">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 px-1 text-right">Pasangan (Kanan)</div>
+            ${rightChoices
+              .map((r) => {
+                const pairedIdx = pairedLeftForRight(r.value);
+                const isPaired = pairedIdx >= 0;
+                const isSel = selRight === r.value;
+                const color = isPaired ? getColorForLeft(pairedIdx) : "#2563EB";
+                return `
+                  <div class="relative flex items-center">
+                    <span data-jodoh-right-dot="${escapeHtml(r.value)}"
+                      style="background-color:${isPaired || isSel ? color : "#cbd5e1"};"
+                      class="w-3.5 h-3.5 rounded-full border-2 border-white shadow-xs -mr-2 shrink-0 z-30"></span>
+                    <button type="button" data-jodoh-right-val="${escapeHtml(r.value)}"
+                      style="${isPaired ? `border-color:${color};` : ""}"
+                      class="w-full text-left p-3 pl-5 rounded-xl border text-xs sm:text-sm font-semibold transition flex flex-col gap-1.5 ${
+                        isSel
+                          ? "bg-blue-50 border-[#2563EB] ring-2 ring-[#2563EB]/30"
+                          : isPaired
+                          ? "bg-white border-2 shadow-2xs"
+                          : "bg-white border-slate-200 hover:border-blue-300"
+                      }">
+                      <span>${escapeHtml(r.value)}</span>
+                      ${r.img ? `<img src="${escapeHtml(r.img)}" class="max-h-20 rounded-lg border border-slate-200" />` : ""}
+                    </button>
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   return "";
@@ -1087,6 +1189,12 @@ function renderStudentExamModals() {
 export function bindStudentPortalEvents() {
   if (!state._activeExam && state.session?.role === "student") {
     startPortalTimersAndFullscreenGuard();
+    document.getElementById("sapa-portal-home")?.addEventListener("click", (e) => {
+      if (e.target.closest("#btn-logout-student")) return;
+      if (!document.fullscreenElement) {
+        enterExamFullscreenSafe();
+      }
+    });
   }
 
   document.querySelectorAll("[data-set-theme]").forEach((btn) => {
@@ -1201,12 +1309,102 @@ export function bindStudentPortalEvents() {
     saveActiveExamProgressToServer();
   });
 
-  document.querySelectorAll("[data-exam-jodoh-idx]").forEach((sel) => {
-    sel.addEventListener("change", (e) => {
-      const idx = sel.getAttribute("data-exam-jodoh-idx");
-      const cur = typeof ex.answers[q.id] === "object" && ex.answers[q.id] ? ex.answers[q.id] : {};
-      ex.answers[q.id] = { ...cur, [idx]: e.target.value };
+  const drawJodohConnectionLines = () => {
+    const board = document.getElementById("exam-jodoh-board");
+    const svg = document.getElementById("exam-jodoh-svg");
+    if (!board || !svg) return;
+    const boardRect = board.getBoundingClientRect();
+    const ansObj = typeof ex.answers[q.id] === "object" && ex.answers[q.id] ? ex.answers[q.id] : {};
+    const pairColors = ["#2563EB", "#10B981", "#F59E0B", "#EC4899", "#8B5CF6", "#06B6D4"];
+    let pathsHtml = "";
+
+    Object.entries(ansObj).forEach(([lIdxStr, rVal]) => {
+      if (!rVal) return;
+      const lIdx = Number(lIdxStr);
+      const lDot = board.querySelector(`[data-jodoh-left-dot="${lIdx}"]`);
+      const rDot = Array.from(board.querySelectorAll("[data-jodoh-right-dot]")).find(
+        (el) => el.getAttribute("data-jodoh-right-dot") === String(rVal)
+      );
+      if (!lDot || !rDot) return;
+      const lr = lDot.getBoundingClientRect();
+      const rr = rDot.getBoundingClientRect();
+      const x1 = lr.left + lr.width / 2 - boardRect.left;
+      const y1 = lr.top + lr.height / 2 - boardRect.top;
+      const x2 = rr.left + rr.width / 2 - boardRect.left;
+      const y2 = rr.top + rr.height / 2 - boardRect.top;
+      const dx = Math.max(30, Math.abs(x2 - x1) * 0.45);
+      const color = pairColors[lIdx % pairColors.length];
+      pathsHtml += `<path d="M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}" stroke="${color}" stroke-width="3" fill="none" stroke-linecap="round" />`;
+      pathsHtml += `<circle cx="${x1}" cy="${y1}" r="4.5" fill="${color}" />`;
+      pathsHtml += `<circle cx="${x2}" cy="${y2}" r="4.5" fill="${color}" />`;
+    });
+    svg.innerHTML = pathsHtml;
+  };
+
+  if (tipe === "JODOH") {
+    requestAnimationFrame(drawJodohConnectionLines);
+    window.addEventListener("resize", drawJodohConnectionLines, { once: true });
+  }
+
+  document.querySelectorAll("[data-jodoh-unlink-idx]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const idx = btn.getAttribute("data-jodoh-unlink-idx");
+      const cur = typeof ex.answers[q.id] === "object" && ex.answers[q.id] ? { ...ex.answers[q.id] } : {};
+      delete cur[idx];
+      ex.answers[q.id] = cur;
+      ex.jodohSelectedLeft = null;
+      ex.jodohSelectedRight = null;
       saveActiveExamProgressToServer();
+      triggerRender();
+    });
+  });
+
+  document.getElementById("btn-reset-jodoh-all")?.addEventListener("click", () => {
+    ex.answers[q.id] = {};
+    ex.jodohSelectedLeft = null;
+    ex.jodohSelectedRight = null;
+    saveActiveExamProgressToServer();
+    triggerRender();
+  });
+
+  document.querySelectorAll("[data-jodoh-left-idx]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.getAttribute("data-jodoh-left-idx"));
+      if (ex.jodohSelectedRight) {
+        const cur = typeof ex.answers[q.id] === "object" && ex.answers[q.id] ? { ...ex.answers[q.id] } : {};
+        Object.keys(cur).forEach((k) => {
+          if (cur[k] === ex.jodohSelectedRight) delete cur[k];
+        });
+        cur[idx] = ex.jodohSelectedRight;
+        ex.answers[q.id] = cur;
+        ex.jodohSelectedLeft = null;
+        ex.jodohSelectedRight = null;
+        saveActiveExamProgressToServer();
+      } else {
+        ex.jodohSelectedLeft = ex.jodohSelectedLeft === idx ? null : idx;
+      }
+      triggerRender();
+    });
+  });
+
+  document.querySelectorAll("[data-jodoh-right-val]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const rVal = btn.getAttribute("data-jodoh-right-val");
+      if (ex.jodohSelectedLeft !== null && ex.jodohSelectedLeft !== undefined) {
+        const cur = typeof ex.answers[q.id] === "object" && ex.answers[q.id] ? { ...ex.answers[q.id] } : {};
+        Object.keys(cur).forEach((k) => {
+          if (cur[k] === rVal) delete cur[k];
+        });
+        cur[ex.jodohSelectedLeft] = rVal;
+        ex.answers[q.id] = cur;
+        ex.jodohSelectedLeft = null;
+        ex.jodohSelectedRight = null;
+        saveActiveExamProgressToServer();
+      } else {
+        ex.jodohSelectedRight = ex.jodohSelectedRight === rVal ? null : rVal;
+      }
+      triggerRender();
     });
   });
 
