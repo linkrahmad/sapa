@@ -104,70 +104,70 @@ export function renderDashboardPage() {
         </div>
       </section>
 
-      <!-- KARTU STATISTIK UTAMA (DATA AKTUAL, TINGGI & PERATAAN SERAGAM) -->
+      <!-- KARTU STATISTIK UTAMA (BERWARNA HARMONIS DI LIGHT & DARK MODE) -->
       <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 items-stretch">
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 hover:border-[#0B192C]/30 shadow-xs sapa-card-3d flex items-center justify-between gap-3 h-full">
+        <div class="sapa-kpi-card sapa-kpi-indigo rounded-2xl p-4 border shadow-xs sapa-card-3d flex items-center justify-between gap-3 h-full">
           <div class="flex flex-col justify-between min-w-0 h-full space-y-1.5">
-            <div class="text-xs font-semibold text-slate-500 leading-snug whitespace-nowrap">Kelas Kewenangan</div>
-            <div class="text-2xl font-extrabold text-[#0B192C] sapa-tabular leading-none">${allowedClasses.length}</div>
-            <div class="text-[11px] text-slate-400 font-medium leading-tight">Rombel aktif</div>
+            <div class="text-xs font-semibold text-slate-600 leading-snug whitespace-nowrap">Kelas Kewenangan</div>
+            <div class="text-2xl font-extrabold text-indigo-700 sapa-kpi-num sapa-tabular leading-none">${allowedClasses.length}</div>
+            <div class="text-[11px] text-slate-500 font-medium leading-tight">Rombel aktif</div>
           </div>
-          <div class="w-10 h-10 rounded-2xl bg-[#0B192C] text-white flex items-center justify-center shrink-0">
+          <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
             <i data-lucide="school" class="w-4 h-4"></i>
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 hover:border-sky-300 shadow-xs sapa-card-3d flex items-center justify-between gap-3 h-full">
+        <div class="sapa-kpi-card sapa-kpi-cyan rounded-2xl p-4 border shadow-xs sapa-card-3d flex items-center justify-between gap-3 h-full">
           <div class="flex flex-col justify-between min-w-0 h-full space-y-1.5">
-            <div class="text-xs font-semibold text-slate-500 leading-snug whitespace-nowrap">Mata Pelajaran</div>
-            <div class="text-2xl font-extrabold text-sky-700 sapa-tabular leading-none">${allowedSubjects.length}</div>
-            <div class="text-[11px] text-slate-400 font-medium leading-tight">Mapel diampu</div>
+            <div class="text-xs font-semibold text-slate-600 leading-snug whitespace-nowrap">Mata Pelajaran</div>
+            <div class="text-2xl font-extrabold text-cyan-700 sapa-kpi-num sapa-tabular leading-none">${allowedSubjects.length}</div>
+            <div class="text-[11px] text-slate-500 font-medium leading-tight">Mapel diampu</div>
           </div>
-          <div class="w-10 h-10 rounded-2xl bg-sky-50 text-sky-700 border border-sky-200/70 flex items-center justify-center shrink-0">
+          <div class="w-10 h-10 rounded-2xl bg-cyan-600 text-white flex items-center justify-center shrink-0 shadow-xs">
             <i data-lucide="book-open" class="w-4 h-4"></i>
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 hover:border-blue-300 shadow-xs sapa-card-3d flex items-center justify-between gap-3 h-full">
+        <div class="sapa-kpi-card sapa-kpi-violet rounded-2xl p-4 border shadow-xs sapa-card-3d flex items-center justify-between gap-3 h-full">
           <div class="flex flex-col justify-between min-w-0 h-full space-y-1.5">
-            <div class="text-xs font-semibold text-slate-500 leading-snug whitespace-nowrap">Total Murid</div>
-            <div class="text-2xl font-extrabold text-[#2563EB] sapa-tabular leading-none">${studentsCount}</div>
-            <div class="text-[11px] text-slate-400 font-medium leading-tight">Peserta didik</div>
+            <div class="text-xs font-semibold text-slate-600 leading-snug whitespace-nowrap">Total Murid</div>
+            <div class="text-2xl font-extrabold text-violet-700 sapa-kpi-num sapa-tabular leading-none">${studentsCount}</div>
+            <div class="text-[11px] text-slate-500 font-medium leading-tight">Peserta didik</div>
           </div>
-          <div class="w-10 h-10 rounded-2xl bg-blue-50 text-[#2563EB] border border-blue-200/70 flex items-center justify-center shrink-0">
+          <div class="w-10 h-10 rounded-2xl bg-violet-600 text-white flex items-center justify-center shrink-0 shadow-xs">
             <i data-lucide="users" class="w-4 h-4"></i>
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 hover:border-teal-300 shadow-xs sapa-card-3d flex items-center justify-between gap-3 h-full">
+        <div class="sapa-kpi-card sapa-kpi-emerald rounded-2xl p-4 border shadow-xs sapa-card-3d flex items-center justify-between gap-3 h-full">
           <div class="flex flex-col justify-between min-w-0 h-full space-y-1.5">
-            <div class="text-xs font-semibold text-slate-500 leading-snug whitespace-nowrap">Hadir Hari Ini</div>
-            <div class="text-2xl font-extrabold text-teal-700 sapa-tabular leading-none">${todayPresentCount}</div>
-            <div class="text-[11px] text-slate-400 font-medium leading-tight">Murid hadir</div>
+            <div class="text-xs font-semibold text-slate-600 leading-snug whitespace-nowrap">Hadir Hari Ini</div>
+            <div class="text-2xl font-extrabold text-emerald-700 sapa-kpi-num sapa-tabular leading-none">${todayPresentCount}</div>
+            <div class="text-[11px] text-slate-500 font-medium leading-tight">Murid hadir</div>
           </div>
-          <div class="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 border border-teal-200/70 flex items-center justify-center shrink-0">
+          <div class="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
             <i data-lucide="calendar-check" class="w-4 h-4"></i>
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 hover:border-emerald-300 shadow-xs sapa-card-3d flex items-center justify-between gap-3 h-full">
+        <div class="sapa-kpi-card sapa-kpi-amber rounded-2xl p-4 border shadow-xs sapa-card-3d flex items-center justify-between gap-3 h-full">
           <div class="flex flex-col justify-between min-w-0 h-full space-y-1.5">
-            <div class="text-xs font-semibold text-slate-500 leading-snug whitespace-nowrap">Paket Asesmen</div>
-            <div class="text-2xl font-extrabold text-emerald-700 sapa-tabular leading-none">${allowedAsms.length}</div>
-            <div class="text-[11px] text-slate-400 font-medium leading-tight">${activeAsms.length} aktif</div>
+            <div class="text-xs font-semibold text-slate-600 leading-snug whitespace-nowrap">Paket Asesmen</div>
+            <div class="text-2xl font-extrabold text-amber-700 sapa-kpi-num sapa-tabular leading-none">${allowedAsms.length}</div>
+            <div class="text-[11px] text-slate-500 font-medium leading-tight">${activeAsms.length} aktif</div>
           </div>
-          <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200/70 flex items-center justify-center shrink-0">
+          <div class="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
             <i data-lucide="file-check-2" class="w-4 h-4"></i>
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 hover:border-indigo-300 shadow-xs sapa-card-3d flex items-center justify-between gap-3 h-full">
+        <div class="sapa-kpi-card sapa-kpi-sky rounded-2xl p-4 border shadow-xs sapa-card-3d flex items-center justify-between gap-3 h-full">
           <div class="flex flex-col justify-between min-w-0 h-full space-y-1.5">
-            <div class="text-xs font-semibold text-slate-500 leading-snug whitespace-nowrap">Ujian Selesai</div>
-            <div class="text-2xl font-extrabold text-indigo-700 sapa-tabular leading-none">${completedSessions}</div>
-            <div class="text-[11px] text-slate-400 font-medium leading-tight">Sesi tersimpan</div>
+            <div class="text-xs font-semibold text-slate-600 leading-snug whitespace-nowrap">Ujian Selesai</div>
+            <div class="text-2xl font-extrabold text-sky-700 sapa-kpi-num sapa-tabular leading-none">${completedSessions}</div>
+            <div class="text-[11px] text-slate-500 font-medium leading-tight">Sesi tersimpan</div>
           </div>
-          <div class="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-700 border border-indigo-200/70 flex items-center justify-center shrink-0">
+          <div class="w-10 h-10 rounded-2xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-xs">
             <i data-lucide="award" class="w-4 h-4"></i>
           </div>
         </div>
@@ -184,51 +184,51 @@ export function renderDashboardPage() {
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           <button type="button" data-quick-nav="assessments"
-            class="group p-4 rounded-2xl bg-slate-50/80 hover:bg-[#0B192C] border border-slate-200/90 hover:border-[#0B192C] text-left transition-all flex items-start justify-between gap-3">
+            class="sapa-quick-card sapa-quick-indigo group p-4 rounded-2xl border text-left transition-all flex items-start justify-between gap-3">
             <div class="space-y-1.5">
-              <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 group-hover:bg-white/15 group-hover:text-white flex items-center justify-center transition">
+              <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-2xs transition group-hover:scale-105">
                 <i data-lucide="file-text" class="w-4 h-4"></i>
               </div>
-              <div class="text-sm font-bold text-slate-900 group-hover:text-white pt-1">Bank Soal &amp; Ujian</div>
-              <div class="text-xs text-slate-500 group-hover:text-blue-200">Susun paket &amp; butir soal</div>
+              <div class="text-sm font-bold text-slate-900 pt-1">Bank Soal &amp; Ujian</div>
+              <div class="text-xs text-slate-500">Susun paket &amp; butir soal</div>
             </div>
-            <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-400 group-hover:text-white shrink-0 mt-1"></i>
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-indigo-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0 mt-1"></i>
           </button>
 
           <button type="button" data-quick-nav="attendance"
-            class="group p-4 rounded-2xl bg-slate-50/80 hover:bg-[#0B192C] border border-slate-200/90 hover:border-[#0B192C] text-left transition-all flex items-start justify-between gap-3">
+            class="sapa-quick-card sapa-quick-sky group p-4 rounded-2xl border text-left transition-all flex items-start justify-between gap-3">
             <div class="space-y-1.5">
-              <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 group-hover:bg-white/15 group-hover:text-white flex items-center justify-center transition">
+              <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shadow-2xs transition group-hover:scale-105">
                 <i data-lucide="calendar-check" class="w-4 h-4"></i>
               </div>
-              <div class="text-sm font-bold text-slate-900 group-hover:text-white pt-1">Absensi Murid</div>
-              <div class="text-xs text-slate-500 group-hover:text-blue-200">Input harian &amp; rekap kehadiran</div>
+              <div class="text-sm font-bold text-slate-900 pt-1">Absensi Murid</div>
+              <div class="text-xs text-slate-500">Input harian &amp; rekap kehadiran</div>
             </div>
-            <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-400 group-hover:text-white shrink-0 mt-1"></i>
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-sky-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0 mt-1"></i>
           </button>
 
           <button type="button" data-quick-nav="monitoring"
-            class="group p-4 rounded-2xl bg-slate-50/80 hover:bg-[#0B192C] border border-slate-200/90 hover:border-[#0B192C] text-left transition-all flex items-start justify-between gap-3">
+            class="sapa-quick-card sapa-quick-amber group p-4 rounded-2xl border text-left transition-all flex items-start justify-between gap-3">
             <div class="space-y-1.5">
-              <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 group-hover:bg-white/15 group-hover:text-white flex items-center justify-center transition">
+              <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-2xs transition group-hover:scale-105">
                 <i data-lucide="monitor-check" class="w-4 h-4"></i>
               </div>
-              <div class="text-sm font-bold text-slate-900 group-hover:text-white pt-1">Monitoring Asesmen</div>
-              <div class="text-xs text-slate-500 group-hover:text-blue-200">Pantau online &amp; blokir</div>
+              <div class="text-sm font-bold text-slate-900 pt-1">Monitoring Asesmen</div>
+              <div class="text-xs text-slate-500">Pantau online &amp; blokir</div>
             </div>
-            <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-400 group-hover:text-white shrink-0 mt-1"></i>
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-amber-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0 mt-1"></i>
           </button>
 
           <button type="button" data-quick-nav="rekap"
-            class="group p-4 rounded-2xl bg-slate-50/80 hover:bg-[#0B192C] border border-slate-200/90 hover:border-[#0B192C] text-left transition-all flex items-start justify-between gap-3">
+            class="sapa-quick-card sapa-quick-emerald group p-4 rounded-2xl border text-left transition-all flex items-start justify-between gap-3">
             <div class="space-y-1.5">
-              <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 group-hover:bg-white/15 group-hover:text-white flex items-center justify-center transition">
+              <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-2xs transition group-hover:scale-105">
                 <i data-lucide="award" class="w-4 h-4"></i>
               </div>
-              <div class="text-sm font-bold text-slate-900 group-hover:text-white pt-1">Rekap Nilai</div>
-              <div class="text-xs text-slate-500 group-hover:text-blue-200">Cetak leger &amp; unduh Excel</div>
+              <div class="text-sm font-bold text-slate-900 pt-1">Rekap Nilai</div>
+              <div class="text-xs text-slate-500">Cetak leger &amp; unduh Excel</div>
             </div>
-            <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-400 group-hover:text-white shrink-0 mt-1"></i>
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-emerald-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0 mt-1"></i>
           </button>
         </div>
       </section>
