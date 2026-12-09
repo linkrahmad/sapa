@@ -3,8 +3,35 @@ import { getSupabaseClient } from "../lib/supabase.js";
 import { state, triggerRender } from "../state/store.js";
 import { escapeHtml, showToast } from "../utils/formatters.js";
 import { getAllowedClasses, getAllowedAssessmentsForStaff, getStudentDeviceConnectionStatus, isAssessmentForClass, getSubjectShortLabel } from "../utils/permissions.js";
-import { countAnsweredQuestions } from "../utils/scoring.js";
+import { countAnsweredQuestions, evaluateQuestionScore } from "../utils/scoring.js";
 import { fetchAllData } from "../services/dataService.js";
+
+function isAnswerProvided(val) {
+  if (val === undefined || val === null || val === "") return false;
+  if (Array.isArray(val)) return val.length > 0;
+  if (typeof val === "object") {
+    return Object.values(val).some((v) => v !== undefined && v !== null && String(v).trim() !== "");
+  }
+  return true;
+}
+
+function computeQuestionBreakdown(qList, ansMap) {
+  const total = qList.length;
+  let correct = 0;
+  let wrong = 0;
+  let unanswered = 0;
+  qList.forEach((q) => {
+    const rawAns = ansMap ? ansMap[q.id] : undefined;
+    if (!isAnswerProvided(rawAns)) {
+      unanswered++;
+      return;
+    }
+    const res = evaluateQuestionScore(q, rawAns);
+    if (res.isCorrect) correct++;
+    else wrong++;
+  });
+  return { correct, wrong, unanswered, total };
+}
 
 export function renderMonitoringPage() {
   const allowedClasses = getAllowedClasses();
@@ -33,7 +60,7 @@ export function renderMonitoringPage() {
     const stuAsms = targetAsms.filter((a) => isAssessmentForClass(a, stu.kelas));
 
     if (stuAsms.length === 0) {
-      rows.push({ stu, dev, asm: null, ses: null, answered: 0, totalQ: 0 });
+      rows.push({ stu, dev, asm: null, ses: null, answered: 0, totalQ: 0, breakdown: { correct: 0, wrong: 0, unanswered: 0, total: 0 } });
     } else {
       stuAsms.forEach((asm) => {
         const ses = state.data.exam_sessions.find(
@@ -45,7 +72,8 @@ export function renderMonitoringPage() {
           ansMap = typeof ses?.jawaban_json === "string" ? JSON.parse(ses.jawaban_json) : ses?.jawaban_json || {};
         } catch (_) {}
         const answered = ses ? countAnsweredQuestions(qList, ansMap) : 0;
-        rows.push({ stu, dev, asm, ses, answered, totalQ: qList.length });
+        const breakdown = computeQuestionBreakdown(qList, ses ? ansMap : {});
+        rows.push({ stu, dev, asm, ses, answered, totalQ: qList.length, breakdown });
       });
     }
   });
@@ -55,7 +83,17 @@ export function renderMonitoringPage() {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-lg font-bold text-slate-900">Monitoring Asesmen Real-Time</h2>
-          <p class="text-xs sm:text-sm text-slate-500">Pantau progres soal terjawab (mis. 20/100), status online, pelanggaran, blokir, dan reset sesi/hasil.</p>
+          <p class="text-xs sm:text-sm text-slate-500">Pantau rincian progres soal, status online, pelanggaran, blokir, dan reset sesi/ujian.</p>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/90 text-[11px] font-semibold flex flex-wrap items-center gap-1.5">
+          <span class="text-slate-500">Progres:</span>
+          <span class="sapa-mon-correct text-emerald-600 font-bold">Benar</span>
+          <span class="text-slate-400">/</span>
+          <span class="sapa-mon-wrong text-rose-600 font-bold">Salah</span>
+          <span class="text-slate-400">/</span>
+          <span class="sapa-mon-unanswered text-blue-600 font-bold">Belum Dijawab</span>
+          <span class="text-slate-400">/</span>
+          <span class="sapa-mon-total text-slate-900 font-bold">Total</span>
         </div>
       </div>
 
@@ -94,7 +132,8 @@ export function renderMonitoringPage() {
               rows.length === 0
                 ? `<tr><td colspan="6" class="py-8 text-center text-slate-400">Tidak ada data sesi monitoring.</td></tr>`
                 : rows
-                    .map(({ stu, dev, asm, ses, answered, totalQ }) => {
+                    .map(({ stu, dev, asm, ses, totalQ, breakdown }) => {
+                      const bd = breakdown || { correct: 0, wrong: 0, unanswered: totalQ, total: totalQ };
                       const st = ses?.status || "belum_mulai";
                       const stBadge =
                         st === "selesai"
@@ -112,8 +151,15 @@ export function renderMonitoringPage() {
                           </td>
                           <td class="text-xs font-medium text-slate-700">${escapeHtml(asm?.judul || "-")}</td>
                           <td class="text-center">
-                            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-extrabold sapa-tabular">
-                              ${answered}/${totalQ}
+                            <span title="Benar: ${bd.correct} | Salah: ${bd.wrong} | Belum Dijawab: ${bd.unanswered} | Total Soal: ${bd.total}"
+                              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-extrabold sapa-tabular">
+                              <span class="sapa-mon-correct text-emerald-600">${bd.correct}</span>
+                              <span class="text-slate-400">/</span>
+                              <span class="sapa-mon-wrong text-rose-600">${bd.wrong}</span>
+                              <span class="text-slate-400">/</span>
+                              <span class="sapa-mon-unanswered text-blue-600">${bd.unanswered}</span>
+                              <span class="text-slate-400">/</span>
+                              <span class="sapa-mon-total text-slate-900">${bd.total}</span>
                             </span>
                           </td>
                           <td class="text-center">
