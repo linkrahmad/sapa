@@ -125,3 +125,41 @@ export function getProfileInitials(fullName) {
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
+
+const TEACHER_BIODATA_KEY = "sapa_teacher_biodata_v1";
+
+export function loadAllTeacherExtraProfiles() {
+  try {
+    const raw = localStorage.getItem(TEACHER_BIODATA_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function getTeacherExtraProfile(profile) {
+  if (!profile) return { fotoUrl: "", ttl: "", jenisKelamin: "", pendidikan: "", noHp: "", alamat: "", bio: "" };
+  const map = loadAllTeacherExtraProfiles();
+  const byId = profile.id ? map[String(profile.id)] : null;
+  const byEmail = profile.email ? map[String(profile.email).toLowerCase()] : null;
+  const local = byId || byEmail || {};
+  return {
+    fotoUrl: String(profile.foto_url || profile.avatar_url || local.fotoUrl || "").trim(),
+    ttl: String(profile.ttl || local.ttl || "").trim(),
+    jenisKelamin: String(profile.jenis_kelamin || local.jenisKelamin || "").trim(),
+    pendidikan: String(profile.pendidikan || local.pendidikan || "").trim(),
+    noHp: String(profile.no_hp || local.noHp || "").trim(),
+    alamat: String(profile.alamat || local.alamat || "").trim(),
+    bio: String(profile.bio || local.bio || "").trim()
+  };
+}
+
+export function saveTeacherExtraProfile(profileKeyList, extraData) {
+  try {
+    const map = loadAllTeacherExtraProfiles();
+    profileKeyList.filter(Boolean).forEach((k) => {
+      map[String(k)] = { ...(map[String(k)] || {}), ...extraData };
+    });
+    localStorage.setItem(TEACHER_BIODATA_KEY, JSON.stringify(map));
+  } catch {}
+}
