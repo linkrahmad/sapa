@@ -1,6 +1,7 @@
 import { getSupabaseClient } from "../lib/supabase.js";
 import { state, triggerRender } from "../state/store.js";
 import { escapeHtml, showToast } from "../utils/formatters.js";
+import { isClassActive, setLocalEntityActive } from "../utils/permissions.js";
 import { fetchAllData } from "../services/dataService.js";
 
 export function renderClassesPage() {
@@ -25,22 +26,34 @@ export function renderClassesPage() {
               <th class="w-16 text-center">No</th>
               <th>Nama Kelas</th>
               <th class="text-center">Jumlah Murid</th>
+              <th class="w-28 text-center">Status</th>
               <th class="text-right">Aksi</th>
             </tr>
           </thead>
           <tbody>
             ${
               state.data.classes.length === 0
-                ? `<tr><td colspan="4" class="py-8 text-center text-slate-400">Belum ada data kelas.</td></tr>`
+                ? `<tr><td colspan="5" class="py-8 text-center text-slate-400">Belum ada data kelas.</td></tr>`
                 : state.data.classes
                     .map((c, idx) => {
                       const count = state.data.students.filter((s) => s.kelas === c.nama_kelas).length;
+                      const isActive = isClassActive(c);
                       return `
                         <tr>
                           <td class="text-center sapa-tabular">${idx + 1}</td>
                           <td class="font-bold text-slate-900">${escapeHtml(c.nama_kelas)}</td>
                           <td class="text-center sapa-tabular">${count} Murid</td>
+                          <td class="text-center">
+                            <span class="sapa-badge-nowrap px-2.5 py-1 rounded-lg text-xs font-bold ${
+                              isActive ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+                            }">${isActive ? "Aktif" : "Nonaktif"}</span>
+                          </td>
                           <td class="text-right space-x-1.5 whitespace-nowrap">
+                            <button type="button" data-toggle-class-active="${c.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                              isActive
+                                ? "bg-emerald-50 hover:bg-amber-100 text-emerald-700 hover:text-amber-800 border border-emerald-200"
+                                : "bg-amber-50 hover:bg-emerald-600 text-amber-800 hover:text-white border border-amber-200"
+                            }">${isActive ? "Nonaktifkan" : "Aktifkan"}</button>
                             <button type="button" data-edit-class="${c.id}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Edit</button>
                             <button type="button" data-delete-class="${c.id}" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-semibold">Hapus</button>
                           </td>
@@ -100,6 +113,24 @@ export function bindClassesEvents() {
   document.getElementById("btn-open-add-class")?.addEventListener("click", () => {
     state.modals.classModal = { open: true, editId: null, namaKelas: "" };
     triggerRender();
+  });
+
+  document.querySelectorAll("[data-toggle-class-active]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const cls = state.data.classes.find((c) => String(c.id) === String(btn.getAttribute("data-toggle-class-active")));
+      if (!cls) return;
+      const next = !isClassActive(cls);
+      const supabaseClient = getSupabaseClient();
+      if (supabaseClient) {
+        try {
+          await supabaseClient.from("classes").update({ is_active: next }).eq("id", cls.id);
+        } catch (_) {}
+      }
+      setLocalEntityActive("sapa_inactive_classes_v1", cls.id, next);
+      cls.is_active = next;
+      triggerRender();
+      showToast(`Kelas ${cls.nama_kelas} ${next ? "diaktifkan" : "dinonaktifkan"}.`, "success");
+    });
   });
 
   document.querySelectorAll("[data-edit-class]").forEach((btn) => {
