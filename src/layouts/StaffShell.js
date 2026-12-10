@@ -195,54 +195,6 @@ export function renderStaffShell(mainContentHtml) {
           </button>
         </div>
 
-        <!-- COMPACT ACCOUNT STRIP: PROFIL INTERAKTIF + TOMBOL KELUAR RINGKAS -->
-        <div class="shrink-0 px-2.5 py-2 border-b ${
-          isDark ? "border-blue-900/40 bg-[#091526]/80" : "border-slate-200/80 bg-white/80"
-        }">
-          <div class="flex ${collapsed ? "flex-col lg:items-center gap-1.5" : "items-center gap-1.5"}">
-            <button type="button" id="btn-sidebar-edit-profile" title="Klik untuk Pengaturan Profil Saya — ${escapeHtml(prof.nama_lengkap)}" aria-label="Pengaturan Profil Saya"
-              class="group min-w-0 flex-1 text-left cursor-pointer ${collapsed ? "lg:flex-none lg:p-1" : "p-1.5"} rounded-xl ${
-                isDark
-                  ? "bg-white/[0.05] hover:bg-white/[0.12] border border-blue-800/35 hover:border-blue-500/60"
-                  : "bg-slate-50/90 hover:bg-blue-50/80 border border-slate-200/80 hover:border-blue-300"
-              } flex items-center gap-2 transition">
-              <div class="relative shrink-0">
-                ${
-                  avatarUrl
-                    ? `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(prof.nama_lengkap)}" class="w-8 h-8 rounded-full object-cover border border-blue-400/40" />`
-                    : `<div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-bold text-[11px] flex items-center justify-center shadow-xs border border-blue-300/30">
-                        ${escapeHtml(initials)}
-                      </div>`
-                }
-                <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ${
-                  isDark ? "ring-[#091526]" : "ring-white"
-                }" title="Sedang Aktif"></span>
-              </div>
-              <div class="min-w-0 flex-1 ${collapsed ? "lg:hidden" : ""}">
-                <div class="text-xs font-bold ${isDark ? "text-white" : "text-slate-900"} truncate leading-tight">${escapeHtml(prof.nama_lengkap)}</div>
-                <div class="text-[10px] ${isDark ? "text-blue-300" : "text-slate-500"} truncate leading-tight mt-0.5 font-medium">${escapeHtml(roleDisplay)}</div>
-              </div>
-              <span class="${collapsed ? "lg:hidden" : ""} shrink-0 w-6 h-6 rounded-lg flex items-center justify-center transition ${
-                isDark ? "text-blue-300/80 group-hover:text-white group-hover:bg-white/10" : "text-slate-400 group-hover:text-[#2563EB] group-hover:bg-blue-100/70"
-              }">
-                <i data-lucide="user-cog" class="w-3.5 h-3.5"></i>
-              </span>
-            </button>
-
-            <button type="button" id="btn-logout-staff" title="Keluar Aplikasi" aria-label="Keluar Aplikasi"
-              class="shrink-0 ${
-                collapsed ? "w-full lg:w-9 lg:h-9 lg:px-0 justify-center" : "h-[44px] px-2.5 justify-center"
-              } rounded-xl ${
-                isDark
-                  ? "bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30"
-                  : "bg-rose-50/90 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200/80"
-              } text-[11px] font-bold inline-flex items-center gap-1 transition">
-              <i data-lucide="log-out" class="w-3.5 h-3.5 shrink-0"></i>
-              <span class="${collapsed ? "lg:hidden" : ""}">Keluar</span>
-            </button>
-          </div>
-        </div>
-
         <!-- DAFTAR MENU NAVIGASI (COMPACT + SCROLLABLE) -->
         <nav class="flex-1 overflow-y-auto overflow-x-hidden px-2.5 py-2 space-y-0.5 sapa-sidebar-scroll">
           ${(() => {
@@ -372,11 +324,53 @@ export function renderStaffShell(mainContentHtml) {
           })()}
         </nav>
 
-        <!-- FOOTER SIDEBAR RINGKAS -->
-        <div class="shrink-0 px-3 py-2.5 border-t ${
-          isDark ? "border-blue-900/40 bg-[#081220]/70" : "border-slate-200/70 bg-slate-100/60"
-        } ${collapsed ? "lg:hidden" : ""}">
-          <div class="text-[10px] text-center ${isDark ? "text-slate-400/90" : "text-slate-400"} font-medium truncate">
+        <!-- STICKY BOTTOM FOOTER: COMPACT ACCOUNT STRIP + HAK CIPTA -->
+        <div class="shrink-0 px-2.5 py-2 border-t ${
+          isDark ? "border-blue-900/40 bg-[#081220]/90" : "border-slate-200/80 bg-white/85"
+        } space-y-1.5">
+          <div class="flex ${collapsed ? "flex-col lg:items-center gap-1.5" : "items-center gap-1.5"}">
+            <button type="button" id="btn-sidebar-edit-profile" title="Klik untuk Pengaturan Profil Saya — ${escapeHtml(prof.nama_lengkap)}" aria-label="Pengaturan Profil Saya"
+              class="group min-w-0 flex-1 text-left cursor-pointer ${collapsed ? "lg:flex-none lg:p-1" : "p-1.5"} rounded-xl ${
+                isDark
+                  ? "bg-white/[0.05] hover:bg-white/[0.12] border border-blue-800/35 hover:border-blue-500/60"
+                  : "bg-slate-50/90 hover:bg-blue-50/80 border border-slate-200/80 hover:border-blue-300"
+              } flex items-center gap-2 transition">
+              <div class="relative shrink-0">
+                ${
+                  avatarUrl
+                    ? `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(prof.nama_lengkap)}" class="w-8 h-8 rounded-full object-cover border border-blue-400/40" />`
+                    : `<div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-bold text-[11px] flex items-center justify-center shadow-xs border border-blue-300/30">
+                        ${escapeHtml(initials)}
+                      </div>`
+                }
+                <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ${
+                  isDark ? "ring-[#081220]" : "ring-white"
+                }" title="Sedang Aktif"></span>
+              </div>
+              <div class="min-w-0 flex-1 ${collapsed ? "lg:hidden" : ""}">
+                <div class="text-xs font-bold ${isDark ? "text-white" : "text-slate-900"} truncate leading-tight">${escapeHtml(prof.nama_lengkap)}</div>
+                <div class="text-[10px] ${isDark ? "text-blue-300" : "text-slate-500"} truncate leading-tight mt-0.5 font-medium">${escapeHtml(roleDisplay)}</div>
+              </div>
+              <span class="${collapsed ? "lg:hidden" : ""} shrink-0 w-6 h-6 rounded-lg flex items-center justify-center transition ${
+                isDark ? "text-blue-300/80 group-hover:text-white group-hover:bg-white/10" : "text-slate-400 group-hover:text-[#2563EB] group-hover:bg-blue-100/70"
+              }">
+                <i data-lucide="user-cog" class="w-3.5 h-3.5"></i>
+              </span>
+            </button>
+
+            <button type="button" id="btn-logout-staff" title="Keluar Aplikasi" aria-label="Keluar Aplikasi"
+              class="shrink-0 ${
+                collapsed ? "w-full lg:w-9 lg:h-9 lg:px-0 justify-center" : "h-[44px] px-2.5 justify-center"
+              } rounded-xl ${
+                isDark
+                  ? "bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30"
+                  : "bg-rose-50/90 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200/80"
+              } text-[11px] font-bold inline-flex items-center gap-1 transition">
+              <i data-lucide="log-out" class="w-3.5 h-3.5 shrink-0"></i>
+              <span class="${collapsed ? "lg:hidden" : ""}">Keluar</span>
+            </button>
+          </div>
+          <div class="text-[10px] text-center ${isDark ? "text-slate-400/90" : "text-slate-400"} font-medium truncate ${collapsed ? "lg:hidden" : ""}">
             ${escapeHtml(COPYRIGHT_TEXT)}
           </div>
         </div>
