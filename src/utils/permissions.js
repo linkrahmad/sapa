@@ -8,8 +8,46 @@ export function isAdminUser(profile) {
   return role === "admin" || role === "administrator" || email === "sd40bna@gmail.com";
 }
 
+export function getInactiveIdSet(storageKey) {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    const arr = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(arr) ? arr.map(String) : []);
+  } catch (_) {
+    return new Set();
+  }
+}
+
+export function setLocalEntityActive(storageKey, id, isActive) {
+  const set = getInactiveIdSet(storageKey);
+  const key = String(id);
+  if (isActive) set.delete(key);
+  else set.add(key);
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(Array.from(set)));
+  } catch (_) {}
+}
+
+export function isClassActive(cls) {
+  if (!cls) return false;
+  if (cls.is_active === false || String(cls.status || "Aktif") === "Nonaktif") return false;
+  return !getInactiveIdSet("sapa_inactive_classes_v1").has(String(cls.id));
+}
+
+export function isSubjectActive(sub) {
+  if (!sub) return false;
+  if (sub.is_active === false || String(sub.status || "Aktif") === "Nonaktif") return false;
+  return !getInactiveIdSet("sapa_inactive_subjects_v1").has(String(sub.id));
+}
+
+export function isStudentActive(stu) {
+  if (!stu) return false;
+  if (stu.is_active === false || String(stu.status || "Aktif") === "Nonaktif") return false;
+  return !getInactiveIdSet("sapa_inactive_students_v1").has(String(stu.id));
+}
+
 export function getAllowedClasses() {
-  const all = state.data.classes.map((c) => c.nama_kelas).filter(Boolean);
+  const all = state.data.classes.filter((c) => isClassActive(c)).map((c) => c.nama_kelas).filter(Boolean);
   const prof = state.session?.profile;
   if (!prof || isAdminUser(prof)) return all;
   const rawAmpuhan = String(prof.kelas_ampuhan || "").trim();
@@ -21,6 +59,7 @@ export function getAllowedClasses() {
 export function getMasterSubjectNames() {
   if (Array.isArray(state.data.subjects) && state.data.subjects.length > 0) {
     const list = state.data.subjects
+      .filter((s) => isSubjectActive(s))
       .map((s) => String(s.nama_mapel || "").trim().toUpperCase())
       .filter(Boolean);
     const uniqueList = Array.from(new Set(list));
