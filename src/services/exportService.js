@@ -1,6 +1,82 @@
 import { state } from "../state/store.js";
 import { formatScoreNumber, formatIndonesianFullDate, showToast } from "../utils/formatters.js";
+import { getAllowedClasses, isStudentActive } from "../utils/permissions.js";
 import { getResolvedPrintSignatureContext } from "./printIdentityService.js";
+
+export function exportStyledTableExcel({ title, subtitle, headers, rows, filename }) {
+  if (!window.XLSX) {
+    showToast("Library XLSX belum siap.", "error");
+    return false;
+  }
+  const s = state.settings.school || {};
+  const aoa = [
+    [String(s.govLine1 || "PEMERINTAH KOTA BANDA ACEH").toUpperCase()],
+    [String(s.govLine2 || "DINAS PENDIDIKAN DAN KEBUDAYAAN").toUpperCase()],
+    [String(s.schoolName || "SD NEGERI 40 BANDA ACEH").toUpperCase()],
+    [String(s.schoolAddress || "")],
+    [],
+    [String(title || "LAPORAN SAPA").toUpperCase()],
+    [String(subtitle || "")],
+    [],
+    headers,
+    ...(rows || [])
+  ];
+
+  const ws = window.XLSX.utils.aoa_to_sheet(aoa);
+  const colWidths = headers.map((h, colIdx) => {
+    let maxLen = String(h || "").length + 4;
+    (rows || []).forEach((r) => {
+      const cellLen = String(r?.[colIdx] ?? "").length + 3;
+      if (cellLen > maxLen) maxLen = cellLen;
+    });
+    return { wch: Math.min(48, Math.max(8, maxLen)) };
+  });
+  ws["!cols"] = colWidths;
+
+  const lastCol = Math.max(0, headers.length - 1);
+  if (lastCol > 0) {
+    ws["!merges"] = [0, 1, 2, 3, 5, 6].map((rIdx) => ({
+      s: { r: rIdx, c: 0 },
+      e: { r: rIdx, c: lastCol }
+    }));
+  }
+
+  const wb = window.XLSX.utils.book_new();
+  window.XLSX.utils.book_append_sheet(wb, ws, "Data_SAPA");
+  window.XLSX.writeFile(wb, filename || "Dokumen_SAPA.xlsx");
+  return true;
+}
+
+export function exportStudentListExcel(kelas = "ALL") {
+  const allowedClasses = getAllowedClasses();
+  const clsFilter = kelas && kelas !== "ALL" ? kelas : null;
+  const students = state.data.students
+    .filter((s) => allowedClasses.includes(s.kelas) && (!clsFilter || s.kelas === clsFilter))
+    .sort((a, b) => {
+      const cCmp = String(a.kelas || "").localeCompare(String(b.kelas || ""), "id");
+      if (cCmp !== 0) return cCmp;
+      return String(a.nama_lengkap || "").localeCompare(String(b.nama_lengkap || ""), "id");
+    });
+
+  return exportStyledTableExcel({
+    title: "DAFTAR DATA MURID & KODE TOKEN",
+    subtitle: clsFilter ? `Kelas: ${clsFilter} | Total: ${students.length} Murid` : `Semua Kelas (${allowedClasses.length}) | Total: ${students.length} Murid`,
+    headers: ["No", "Nama Lengkap Murid", "L/P", "Kelas", "Kode TOKEN", "Status"],
+    rows: students.map((s, idx) => [
+      idx + 1,
+      s.nama_lengkap,
+      s.jenis_kelamin || "L",
+      s.kelas,
+      s.token || s.access_code || "-",
+      !isStudentActive(s) ? "Nonaktif" : s.is_blocked ? "Terblokir" : "Aktif"
+    ]),
+    filename: `Daftar_Data_Murid_${clsFilter ? clsFilter.replace(/\s+/g, "_") : "Semua_Kelas"}.xlsx`
+  });
+}
+
+export function exportCardsExcel(kelas = "ALL") {
+  return exportStudentListExcel(kelas);
+}
 
 function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
