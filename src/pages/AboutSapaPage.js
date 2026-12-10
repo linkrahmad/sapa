@@ -3,12 +3,12 @@ import { escapeHtml, renderSapaLogoBadge } from "../utils/formatters.js";
 
 export function renderAboutSapaPage() {
   const functions = [
-    "Mengelola data identitas sekolah, kelas, mata pelajaran, guru, dan peserta didik secara terintegrasi.",
+    "Mengelola data identitas sekolah, kelas, mata pelajaran, guru, dan murid secara terintegrasi.",
     "Mendukung pengelolaan administrasi guru dan pembagian tugas mengajar.",
     "Mengatur Kriteria Ketercapaian Tujuan Pembelajaran (KKTP) berdasarkan kelas dan mata pelajaran.",
     "Menyediakan fasilitas pengelolaan bank soal dan pembuatan paket asesmen.",
     "Mendukung pelaksanaan asesmen berbasis komputer dengan sistem penyimpanan hasil pengerjaan.",
-    "Mengelola absensi dan rekapitulasi kehadiran peserta didik.",
+    "Mengelola absensi dan rekapitulasi kehadiran murid.",
     "Memantau pelaksanaan asesmen melalui fasilitas monitoring.",
     "Mengolah dan merekap nilai Sumatif Lingkup Materi, Sumatif Tengah Semester, Sumatif Akhir Semester, dan asesmen lainnya.",
     "Mengintegrasikan nilai asesmen dan nilai guru dalam penyusunan Laporan Hasil Belajar Murid.",
@@ -19,7 +19,7 @@ export function renderAboutSapaPage() {
     "Mempermudah sekolah dalam mengelola administrasi pendidikan secara terpusat dan terstruktur.",
     "Membantu guru melaksanakan administrasi pembelajaran dan penilaian secara lebih praktis.",
     "Meningkatkan ketelitian dan konsistensi dalam pengolahan serta rekapitulasi nilai.",
-    "Mempercepat penyusunan laporan hasil belajar peserta didik.",
+    "Mempercepat penyusunan laporan hasil belajar murid.",
     "Mendukung transparansi pengelolaan data dan hasil asesmen.",
     "Mengurangi pekerjaan administrasi yang berulang melalui integrasi dan otomatisasi data.",
     "Memudahkan pemantauan kegiatan pembelajaran dan pelaksanaan asesmen.",
@@ -33,18 +33,17 @@ export function renderAboutSapaPage() {
           ${renderSapaLogoBadge("w-14 h-14")}
           <div>
             <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">SAPA — Sistem Administrasi Pembelajaran dan Asesmen</h2>
-            <p class="text-xs sm:text-sm text-blue-200 mt-1">SD Negeri 40 Banda Aceh</p>
           </div>
         </div>
         <div class="space-y-3 text-xs sm:text-sm text-blue-100/95 leading-relaxed max-w-4xl">
           <p>
-            SAPA (Sistem Administrasi Pembelajaran dan Asesmen) merupakan aplikasi berbasis web yang dikembangkan untuk mendukung pengelolaan administrasi pendidikan, pelaksanaan asesmen, serta pengolahan hasil belajar peserta didik secara terintegrasi.
+            SAPA (Sistem Administrasi Pembelajaran dan Asesmen) merupakan aplikasi berbasis web yang dikembangkan untuk mendukung pengelolaan administrasi pendidikan, pelaksanaan asesmen, serta pengolahan hasil belajar murid secara terintegrasi.
           </p>
           <p>
             Dirancang untuk membantu sekolah dan guru dalam mengelola berbagai kebutuhan administrasi dan evaluasi pembelajaran, SAPA menghadirkan sistem pengelolaan data yang lebih terstruktur, efisien, akurat, dan mudah diakses sesuai kewenangan pengguna.
           </p>
           <p>
-            Melalui integrasi data sekolah, guru, peserta didik, mata pelajaran, asesmen, kehadiran, dan pengolahan nilai, SAPA diharapkan menjadi sarana pendukung transformasi administrasi dan evaluasi pembelajaran di satuan pendidikan.
+            Melalui integrasi data sekolah, guru, murid, mata pelajaran, asesmen, kehadiran, dan pengolahan nilai, SAPA diharapkan menjadi sarana pendukung transformasi administrasi dan evaluasi pembelajaran di satuan pendidikan.
           </p>
         </div>
       </section>
