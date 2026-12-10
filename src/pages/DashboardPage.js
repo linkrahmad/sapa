@@ -1,5 +1,5 @@
 import { state, triggerRender } from "../state/store.js";
-import { escapeHtml, formatIndonesianFullDate, getTodayIso } from "../utils/formatters.js";
+import { escapeHtml, formatIndonesianFullDate, getTodayIso, getTeacherExtraProfile } from "../utils/formatters.js";
 import { isAdminUser, getAllowedClasses, getAllowedSubjects, getAllowedAssessmentsForStaff, isStudentActive } from "../utils/permissions.js";
 import { navigateTo } from "../router/navigation.js";
 import { getOnlineHistoryMap, sendAdminAccountControl } from "../services/authService.js";
@@ -132,7 +132,7 @@ export function renderDashboardPage() {
           <div class="flex flex-col justify-between min-w-0 h-full space-y-1.5">
             <div class="text-xs font-semibold text-slate-600 leading-snug whitespace-nowrap">Total Murid</div>
             <div class="text-2xl font-extrabold text-violet-700 sapa-kpi-num sapa-tabular leading-none">${studentsCount}</div>
-            <div class="text-[11px] text-slate-500 font-medium leading-tight">Peserta didik</div>
+            <div class="text-[11px] text-slate-500 font-medium leading-tight">Murid</div>
           </div>
           <div class="w-10 h-10 rounded-2xl bg-violet-600 text-white flex items-center justify-center shrink-0 shadow-xs">
             <i data-lucide="users" class="w-4 h-4"></i>
@@ -249,7 +249,7 @@ export function renderDashboardPage() {
             id: currentId,
             nama_lengkap: prof.nama_lengkap || "Pengguna",
             roleDisplay,
-            foto_url: prof.foto_url || "",
+            foto_url: getTeacherExtraProfile(prof).fotoUrl,
             onlineAt: onlineMap.get(currentId)?.onlineAt || new Date().toISOString()
           });
         }
@@ -298,6 +298,7 @@ export function renderDashboardPage() {
                   const isMe = uid === currentId;
                   const initials = getInitialsText(u.nama_lengkap);
                   const dbProfile = profileById.get(uid);
+                  const avatarPhoto = u.foto_url || getTeacherExtraProfile(dbProfile).fotoUrl;
                   const isBlocked = String(dbProfile?.status || "Aktif") === "Nonaktif";
                   const sinceLabel = u.onlineAt
                     ? `Online sejak ${new Date(u.onlineAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`
@@ -316,8 +317,8 @@ export function renderDashboardPage() {
                       <div class="flex items-start gap-3">
                         <div class="relative shrink-0">
                           ${
-                            u.foto_url
-                              ? `<img src="${escapeHtml(u.foto_url)}" alt="${escapeHtml(u.nama_lengkap)}" class="w-10 h-10 rounded-xl object-cover border border-slate-200" />`
+                            avatarPhoto
+                              ? `<img src="${escapeHtml(avatarPhoto)}" alt="${escapeHtml(u.nama_lengkap)}" class="w-10 h-10 rounded-xl object-cover border border-slate-200" />`
                               : `<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1C3766] to-[#2563EB] text-white font-bold text-xs flex items-center justify-center shadow-2xs">
                                   ${escapeHtml(initials)}
                                 </div>`
