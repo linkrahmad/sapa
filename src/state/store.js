@@ -156,7 +156,7 @@ export const state = {
     studentModal: { open: false, editId: null, nama: "", jk: "L", kelas: "", token: "", fotoUrl: "" },
     bulkStudentModal: { open: false, kelas: "", rawText: "" },
     deleteStudentModal: { open: false, studentObj: null },
-    teacherModal: { open: false, editId: null, nama: "", email: "", nip: "", password: "", status: "Aktif", jenisGuru: "GURU KELAS", customJenisGuru: "", kelasAmpuhan: [], mapelAmpuhan: [] },
+    teacherModal: { open: false, editId: null, nama: "", email: "", nip: "", password: "", status: "Aktif", jenisGuru: "GURU KELAS", customJenisGuru: "", kelasAmpuhan: [], mapelAmpuhan: [], fotoUrl: "", ttl: "", jenisKelamin: "", pendidikan: "", noHp: "", alamat: "", bio: "", selfEditOnly: false },
     deleteTeacherModal: { open: false, teacherObj: null },
     assessmentModal: { open: false, editId: null, mapel: "MATEMATIKA", customMapel: "", jenisSumatif: "Sumatif Akhir Bab", judul: "", selectedClasses: [], allClassesSelected: true, semester: "1 (Ganjil)", tahunPelajaran: "2026/2027", durasi: 60, kktp: 75, isActive: true },
     deleteAssessmentModal: { open: false, assessmentObj: null, questionCount: 0 },
