@@ -2,7 +2,7 @@ import { FORCE_LOGOUT_PREFIX } from "../lib/config.js";
 import { getSupabaseClient } from "../lib/supabase.js";
 import { state, triggerRender } from "../state/store.js";
 import { escapeHtml, showToast } from "../utils/formatters.js";
-import { getAllowedClasses, getAllowedAssessmentsForStaff, getStudentDeviceConnectionStatus, isAssessmentForClass, getSubjectShortLabel } from "../utils/permissions.js";
+import { getAllowedClasses, getAllowedAssessmentsForStaff, getStudentDeviceConnectionStatus, isAssessmentForClass, getSubjectShortLabel, isStudentActive } from "../utils/permissions.js";
 import { countAnsweredQuestions, evaluateQuestionScore } from "../utils/scoring.js";
 import { fetchAllData } from "../services/dataService.js";
 
@@ -43,6 +43,7 @@ export function renderMonitoringPage() {
 
   const rows = [];
   const students = state.data.students.filter((s) => {
+    if (!isStudentActive(s)) return false;
     if (!allowedClasses.includes(s.kelas)) return false;
     if (fClass !== "ALL" && s.kelas !== fClass) return false;
     if (fSearch && !String(s.nama_lengkap || "").toLowerCase().includes(fSearch)) return false;
