@@ -4,6 +4,7 @@ import { state, triggerRender } from "../state/store.js";
 import { showToast } from "../utils/formatters.js";
 import { fetchAllData, startAutoSync, stopAutoSync } from "./dataService.js";
 import { loadUserPrintIdentityFromStorageOrProfile } from "./printIdentityService.js";
+import { isStudentActive } from "../utils/permissions.js";
 
 let heartbeatIntervalId = null;
 let staffPresenceChannel = null;
@@ -318,6 +319,15 @@ export async function handleStudentLogin(tokenInput) {
         open: true,
         title: "Kode TOKEN Tidak Valid",
         message: "Kode TOKEN yang Anda masukkan tidak ditemukan. Periksa kembali kartu peserta ujian Anda."
+      };
+      return;
+    }
+
+    if (!isStudentActive(matched)) {
+      state._authAlertModal = {
+        open: true,
+        title: "Akun Murid Dinonaktifkan",
+        message: "Akun murid Anda sedang dinonaktifkan oleh sekolah. Silakan hubungi Admin atau Guru Anda."
       };
       return;
     }
