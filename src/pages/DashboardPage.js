@@ -1,6 +1,6 @@
 import { state, triggerRender } from "../state/store.js";
 import { escapeHtml, formatIndonesianFullDate, getTodayIso } from "../utils/formatters.js";
-import { isAdminUser, getAllowedClasses, getAllowedSubjects, getAllowedAssessmentsForStaff } from "../utils/permissions.js";
+import { isAdminUser, getAllowedClasses, getAllowedSubjects, getAllowedAssessmentsForStaff, isStudentActive } from "../utils/permissions.js";
 import { navigateTo } from "../router/navigation.js";
 import { getOnlineHistoryMap, sendAdminAccountControl } from "../services/authService.js";
 
@@ -26,7 +26,7 @@ export function renderDashboardPage() {
 
   const allowedClasses = getAllowedClasses();
   const allowedSubjects = getAllowedSubjects().filter((s) => s !== "LAINNYA (ISI MANUAL)");
-  const studentsCount = state.data.students.filter((s) => allowedClasses.includes(s.kelas)).length;
+  const studentsCount = state.data.students.filter((s) => isStudentActive(s) && allowedClasses.includes(s.kelas)).length;
 
   const todayIso = getTodayIso();
   const allowedStudentIds = new Set(
