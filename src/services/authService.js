@@ -1,7 +1,7 @@
 import { FORCE_LOGOUT_PREFIX } from "../lib/config.js";
 import { getSupabaseClient } from "../lib/supabase.js";
 import { state, triggerRender } from "../state/store.js";
-import { showToast } from "../utils/formatters.js";
+import { showToast, getTeacherExtraProfile } from "../utils/formatters.js";
 import { fetchAllData, startAutoSync, stopAutoSync } from "./dataService.js";
 import { loadUserPrintIdentityFromStorageOrProfile } from "./printIdentityService.js";
 import { isStudentActive } from "../utils/permissions.js";
@@ -172,7 +172,7 @@ export function startStaffPresence(profile) {
             id: String(profile.id || userKey),
             nama_lengkap: profile.nama_lengkap || "Pengguna",
             roleDisplay,
-            foto_url: profile.foto_url || "",
+            foto_url: getTeacherExtraProfile(profile).fotoUrl,
             onlineAt: new Date().toISOString()
           });
         } catch (_) {}
