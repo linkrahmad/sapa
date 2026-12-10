@@ -1,6 +1,7 @@
 import { getSupabaseClient } from "../lib/supabase.js";
 import { state, triggerRender } from "../state/store.js";
 import { escapeHtml, showToast } from "../utils/formatters.js";
+import { isSubjectActive, setLocalEntityActive } from "../utils/permissions.js";
 import { fetchAllData } from "../services/dataService.js";
 
 export function renderSubjectsPage() {
@@ -40,7 +41,7 @@ export function renderSubjectsPage() {
                       const relatedCount = state.data.assessments.filter(
                         (a) => String(a.mata_pelajaran || "").trim().toUpperCase() === subName.toUpperCase()
                       ).length;
-                      const isActive = sub.is_active !== false;
+                      const isActive = isSubjectActive(sub);
                       return `
                         <tr>
                           <td class="text-center sapa-tabular">${idx + 1}</td>
@@ -52,7 +53,7 @@ export function renderSubjectsPage() {
                           </td>
                           <td class="text-center">
                             <button type="button" data-toggle-subject-active="${sub.id}" class="sapa-badge-nowrap px-2.5 py-1 rounded-lg text-xs font-bold ${
-                              isActive ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"
+                              isActive ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
                             }">${isActive ? "Aktif" : "Nonaktif"}</button>
                           </td>
                           <td class="text-center sapa-tabular">
@@ -63,6 +64,11 @@ export function renderSubjectsPage() {
                             </span>
                           </td>
                           <td class="text-right space-x-1.5 whitespace-nowrap">
+                            <button type="button" data-toggle-subject-active="${sub.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                              isActive
+                                ? "bg-emerald-50 hover:bg-amber-100 text-emerald-700 hover:text-amber-800 border border-emerald-200"
+                                : "bg-amber-50 hover:bg-emerald-600 text-amber-800 hover:text-white border border-amber-200"
+                            }">${isActive ? "Nonaktifkan" : "Aktifkan"}</button>
                             <button type="button" data-edit-subject="${sub.id}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Edit</button>
                             <button type="button" data-delete-subject="${sub.id}" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-semibold">Hapus</button>
                           </td>
@@ -255,17 +261,17 @@ export function bindSubjectsEvents() {
     btn.addEventListener("click", async () => {
       const sub = state.data.subjects.find((s) => String(s.id) === String(btn.getAttribute("data-toggle-subject-active")));
       if (!sub) return;
-      const next = sub.is_active === false;
+      const next = !isSubjectActive(sub);
       const supabaseClient = getSupabaseClient();
       if (supabaseClient && !String(sub.id).startsWith("local_sub_")) {
-        const { error } = await supabaseClient.from("subjects").update({ is_active: next }).eq("id", sub.id);
-        if (!error) {
-          await fetchAllData(false);
-          return;
-        }
+        try {
+          await supabaseClient.from("subjects").update({ is_active: next }).eq("id", sub.id);
+        } catch (_) {}
       }
+      setLocalEntityActive("sapa_inactive_subjects_v1", sub.id, next);
       sub.is_active = next;
       triggerRender();
+      showToast(`Mata pelajaran ${sub.nama_mapel} ${next ? "diaktifkan" : "dinonaktifkan"}.`, "success");
     });
   });
 }
