@@ -144,7 +144,7 @@ export function renderTeacherModals() {
       <div class="fixed inset-0 z-[100020] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
         <form id="form-save-teacher" class="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl border border-slate-200 my-auto max-h-[92vh] overflow-y-auto">
           <div class="flex items-center justify-between gap-2">
-            <h3 class="text-base font-extrabold text-[#0B192C]">${isSelfOnly ? "Profil &amp; Biodata Akun Saya" : tm.editId ? "Edit Akun Guru" : "Tambah Akun Guru"}</h3>
+            <h3 class="text-base font-extrabold text-[#0B192C]">${isSelfOnly ? "Pengaturan Profil Saya" : tm.editId ? "Edit Akun Guru" : "Tambah Akun Guru"}</h3>
             <span class="text-[11px] text-slate-400 font-medium">Foto &amp; biodata bersifat opsional</span>
           </div>
 
@@ -548,12 +548,12 @@ export function bindTeachersEvents() {
     // Sertakan kolom foto & biodata opsional (jika belum ada di skema DB, fallback di bawah akan otomatis menanganinya)
     const optionalCols = {
       foto_url: extraData.fotoUrl || null,
-      ttl: extraData.ttl || null,
+      tempat_tanggal_lahir: extraData.ttl || null,
       jenis_kelamin: extraData.jenisKelamin || null,
       pendidikan: extraData.pendidikan || null,
       no_hp: extraData.noHp || null,
       alamat: extraData.alamat || null,
-      bio: extraData.bio || null
+      deskripsi: extraData.bio || null
     };
     Object.assign(payload, optionalCols);
 
@@ -564,22 +564,39 @@ export function bindTeachersEvents() {
     let error = res.error;
 
     // Jika ada kolom opsional yang belum tersedia di tabel profiles Supabase, hapus dan coba ulang
+    const optionalColKeys = [
+      "mapel_ampuhan",
+      "foto_url",
+      "tempat_tanggal_lahir",
+      "jenis_kelamin",
+      "pendidikan",
+      "no_hp",
+      "alamat",
+      "deskripsi"
+    ];
     let attempts = 0;
-    while (error && attempts < 4) {
+    while (error && attempts < 10) {
       attempts += 1;
       const msg = String(error.message || "");
       let removedAny = false;
-      for (const col of ["mapel_ampuhan", "foto_url", "ttl", "jenis_kelamin", "pendidikan", "no_hp", "alamat", "bio"]) {
-        if (col in payload && new RegExp(col, "i").test(msg)) {
+      const missingMatch = msg.match(/'([^']+)' column/i) || msg.match(/column "([^"]+)"/i);
+      if (missingMatch && missingMatch[1] && optionalColKeys.includes(missingMatch[1]) && missingMatch[1] in payload) {
+        delete payload[missingMatch[1]];
+        removedAny = true;
+      }
+      for (const col of optionalColKeys) {
+        if (col in payload && new RegExp(`\\b${col}\\b`, "i").test(msg)) {
           delete payload[col];
           removedAny = true;
         }
       }
-      if (!removedAny && /column/i.test(msg)) {
-        for (const col of ["foto_url", "ttl", "jenis_kelamin", "pendidikan", "no_hp", "alamat", "bio"]) {
-          delete payload[col];
+      if (!removedAny && (/schema cache/i.test(msg) || /column/i.test(msg))) {
+        for (const col of optionalColKeys.slice(1)) {
+          if (col in payload) {
+            delete payload[col];
+            removedAny = true;
+          }
         }
-        removedAny = true;
       }
       if (!removedAny) break;
       res = editId
