@@ -145,12 +145,12 @@ export function getTeacherExtraProfile(profile) {
   const local = byId || byEmail || {};
   return {
     fotoUrl: String(profile.foto_url || profile.avatar_url || local.fotoUrl || "").trim(),
-    ttl: String(profile.ttl || local.ttl || "").trim(),
+    ttl: String(profile.tempat_tanggal_lahir || profile.ttl || local.ttl || "").trim(),
     jenisKelamin: String(profile.jenis_kelamin || local.jenisKelamin || "").trim(),
     pendidikan: String(profile.pendidikan || local.pendidikan || "").trim(),
     noHp: String(profile.no_hp || local.noHp || "").trim(),
     alamat: String(profile.alamat || local.alamat || "").trim(),
-    bio: String(profile.bio || local.bio || "").trim()
+    bio: String(profile.deskripsi || profile.bio || local.bio || "").trim()
   };
 }
 
