@@ -1,9 +1,10 @@
 import { COPYRIGHT_TEXT } from "../lib/config.js";
 import { state, triggerRender } from "../state/store.js";
-import { escapeHtml, renderSapaLogoBadge, getProfileInitials } from "../utils/formatters.js";
+import { escapeHtml, renderSapaLogoBadge, getProfileInitials, getTeacherExtraProfile } from "../utils/formatters.js";
 import { isAdminUser } from "../utils/permissions.js";
 import { getNavItemsForProfile, resolveActiveNavInfo, navigateTo } from "../router/navigation.js";
 import { fetchAllData } from "../services/dataService.js";
+import { openTeacherProfileModal } from "../pages/TeachersPage.js";
 
 function getSyncIndicatorView() {
   const isDark = state.theme === "dark";
@@ -127,7 +128,7 @@ export function renderStaffShell(mainContentHtml) {
   const collapsed = Boolean(state.sidebarCollapsed);
   const roleDisplay = admin ? "Administrator Sekolah" : String(prof.jenis_guru || "Guru").trim();
   const initials = getProfileInitials(prof.nama_lengkap);
-  const avatarUrl = String(prof.avatar_url || prof.foto_url || "").trim();
+  const avatarUrl = getTeacherExtraProfile(prof).fotoUrl;
   const schoolName = state.settings.school?.schoolName || "SD NEGERI 40 BANDA ACEH";
 
   const navItems = getNavItemsForProfile(prof);
@@ -191,6 +192,54 @@ export function renderStaffShell(mainContentHtml) {
             isDark ? "text-blue-200 hover:text-white hover:bg-white/10" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200/70"
           }">
             <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- PANEL IDENTITAS AKUN & TOMBOL KELUAR (DI ATAS MENU NAVIGASI) -->
+        <div class="shrink-0 px-3 py-2.5 border-b ${
+          isDark ? "border-blue-900/40 bg-[#091526]/80" : "border-slate-200/80 bg-white/75"
+        } space-y-2">
+          <button type="button" id="btn-sidebar-edit-profile" title="Klik untuk Pengaturan Profil Saya — ${escapeHtml(prof.nama_lengkap)}" aria-label="Pengaturan Profil Saya"
+            class="group w-full text-left cursor-pointer p-2 rounded-2xl ${
+              isDark
+                ? "bg-white/[0.06] hover:bg-white/[0.12] border border-blue-800/40 hover:border-blue-500/60"
+                : "bg-slate-50/90 hover:bg-blue-50/70 border border-slate-200/90 hover:border-blue-300 shadow-2xs"
+            } flex items-center transition ${
+              collapsed ? "gap-2 lg:justify-center lg:p-1.5" : "gap-2.5"
+            }">
+            <div class="relative shrink-0">
+              ${
+                avatarUrl
+                  ? `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(prof.nama_lengkap)}" class="w-9 h-9 rounded-xl object-cover border border-blue-400/40" />`
+                  : `<div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-xs border border-blue-300/30">
+                      ${escapeHtml(initials)}
+                    </div>`
+              }
+              <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ${
+                isDark ? "ring-[#091526]" : "ring-white"
+              }" title="Sedang Aktif"></span>
+            </div>
+            <div class="min-w-0 flex-1 ${collapsed ? "lg:hidden" : ""}">
+              <div class="text-xs font-bold ${isDark ? "text-white" : "text-slate-900"} truncate leading-tight">${escapeHtml(prof.nama_lengkap)}</div>
+              <div class="text-[11px] ${isDark ? "text-blue-300" : "text-slate-500"} truncate mt-0.5 font-medium">${escapeHtml(roleDisplay)}</div>
+            </div>
+            <span class="${collapsed ? "lg:hidden" : ""} shrink-0 w-7 h-7 rounded-lg flex items-center justify-center transition ${
+              isDark ? "text-blue-300 group-hover:text-white group-hover:bg-white/10" : "text-slate-400 group-hover:text-[#2563EB] group-hover:bg-blue-100/70"
+            }">
+              <i data-lucide="user-cog" class="w-3.5 h-3.5"></i>
+            </span>
+          </button>
+
+          <button type="button" id="btn-logout-staff" title="Keluar Aplikasi"
+            class="w-full min-h-[36px] ${
+              collapsed ? "px-3 lg:px-0 lg:justify-center" : "px-3"
+            } py-1.5 rounded-xl ${
+              isDark
+                ? "bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30"
+                : "bg-rose-50/90 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200/80"
+            } text-xs font-semibold flex items-center justify-center gap-2 transition">
+            <i data-lucide="log-out" class="w-3.5 h-3.5 shrink-0"></i>
+            <span class="${collapsed ? "lg:hidden" : ""}">Keluar Aplikasi</span>
           </button>
         </div>
 
@@ -322,47 +371,11 @@ export function renderStaffShell(mainContentHtml) {
           })()}
         </nav>
 
-        <!-- STICKY BOTTOM FOOTER: IDENTITAS AKUN & TOMBOL KELUAR -->
-        <div class="shrink-0 p-3 border-t ${
-          isDark ? "border-blue-900/50 bg-[#081220]/95" : "border-slate-200/80 bg-slate-100/80"
-        } space-y-2.5">
-          <div title="${escapeHtml(prof.nama_lengkap)} — ${escapeHtml(roleDisplay)}"
-            class="p-2.5 rounded-2xl ${
-              isDark ? "bg-white/[0.06] border border-blue-800/40" : "bg-white border border-slate-200/90 shadow-2xs"
-            } flex items-center ${
-              collapsed ? "gap-2.5 lg:justify-center lg:p-2" : "gap-3"
-            }">
-            <div class="relative shrink-0">
-              ${
-                avatarUrl
-                  ? `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(prof.nama_lengkap)}" class="w-9 h-9 rounded-xl object-cover border border-blue-400/40" />`
-                  : `<div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-xs border border-blue-300/30">
-                      ${escapeHtml(initials)}
-                    </div>`
-              }
-              <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ${
-                isDark ? "ring-[#081220]" : "ring-white"
-              }" title="Sedang Aktif"></span>
-            </div>
-            <div class="min-w-0 flex-1 ${collapsed ? "lg:hidden" : ""}">
-              <div class="text-xs font-bold ${isDark ? "text-white" : "text-slate-900"} truncate leading-tight">${escapeHtml(prof.nama_lengkap)}</div>
-              <div class="text-[11px] ${isDark ? "text-blue-300" : "text-slate-500"} truncate mt-0.5 font-medium">${escapeHtml(roleDisplay)}</div>
-            </div>
-          </div>
-
-          <button type="button" id="btn-logout-staff" title="Keluar Aplikasi"
-            class="w-full min-h-[40px] ${
-              collapsed ? "px-3 lg:px-0 lg:justify-center" : "px-3.5"
-            } py-2 rounded-xl ${
-              isDark
-                ? "bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30"
-                : "bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200"
-            } text-xs font-semibold flex items-center justify-center gap-2 transition">
-            <i data-lucide="log-out" class="w-4 h-4 shrink-0"></i>
-            <span class="${collapsed ? "lg:hidden" : ""}">Keluar Aplikasi</span>
-          </button>
-
-          <div class="text-[10px] text-center ${isDark ? "text-slate-400/90" : "text-slate-400"} font-medium truncate ${collapsed ? "lg:hidden" : ""}">
+        <!-- FOOTER SIDEBAR RINGKAS -->
+        <div class="shrink-0 px-3 py-2.5 border-t ${
+          isDark ? "border-blue-900/40 bg-[#081220]/70" : "border-slate-200/70 bg-slate-100/60"
+        } ${collapsed ? "lg:hidden" : ""}">
+          <div class="text-[10px] text-center ${isDark ? "text-slate-400/90" : "text-slate-400"} font-medium truncate">
             ${escapeHtml(COPYRIGHT_TEXT)}
           </div>
         </div>
@@ -597,6 +610,11 @@ export function bindStaffShellEvents() {
   });
 
   document.getElementById("btn-sync-now")?.addEventListener("click", () => fetchAllData(true));
+
+  document.getElementById("btn-sidebar-edit-profile")?.addEventListener("click", () => {
+    const prof = state.session?.profile;
+    if (prof) openTeacherProfileModal(prof, true);
+  });
 
   const openLogoutConfirm = () => {
     state.mobileMoreOpen = false;
