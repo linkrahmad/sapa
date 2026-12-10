@@ -5,6 +5,7 @@ import { exportTableToPdf, exportTableToDocx, exportSasRekapPdf, exportSasRekapD
 import { computeSasRekapData } from "../utils/sasRekap.js";
 import { computeStudentReportData } from "../utils/reportCard.js";
 import { parseStructuredOptions, evaluateQuestionScore } from "../utils/scoring.js";
+import { getAllowedClasses, isStudentActive } from "../utils/permissions.js";
 
 function buildOfficialKopHtml() {
   const s = state.settings.school || {};
@@ -125,6 +126,35 @@ function extractTabularDataForPreview() {
         r.status || "Draft"
       ]),
       kelas: ""
+    };
+  }
+
+  if (pm.type === "student_list") {
+    const allowedClasses = getAllowedClasses();
+    const clsFilter = params.kelas && params.kelas !== "ALL" ? params.kelas : null;
+    const students = state.data.students
+      .filter((s) => allowedClasses.includes(s.kelas) && (!clsFilter || s.kelas === clsFilter))
+      .sort((a, b) => {
+        const cCmp = String(a.kelas || "").localeCompare(String(b.kelas || ""), "id");
+        if (cCmp !== 0) return cCmp;
+        return String(a.nama_lengkap || "").localeCompare(String(b.nama_lengkap || ""), "id");
+      });
+    return {
+      title: "DAFTAR DATA MURID & KODE TOKEN",
+      subtitle: clsFilter ? `Kelas: ${clsFilter} | Total: ${students.length} Murid` : `Semua Kelas (${allowedClasses.length}) | Total: ${students.length} Murid`,
+      headers: ["No", "Nama Lengkap Murid", "L/P", "Kelas", "Kode TOKEN", "Status"],
+      rows: students.map((s, idx) => {
+        const statusLabel = !isStudentActive(s) ? "Nonaktif" : s.is_blocked ? "Terblokir" : "Aktif";
+        return [
+          idx + 1,
+          s.nama_lengkap,
+          s.jenis_kelamin || "L",
+          s.kelas,
+          s.token || s.access_code || "-",
+          statusLabel
+        ];
+      }),
+      kelas: clsFilter || ""
     };
   }
 
@@ -647,6 +677,18 @@ export function renderDocumentPreviewModal() {
             <option value="landscape" class="text-slate-900" ${pm.orientation === "landscape" ? "selected" : ""}>Landscape</option>
           </select>
           ${
+            pm.type === "student_list" || pm.type === "cards"
+              ? (() => {
+                  const allowedClasses = getAllowedClasses();
+                  const curScope = pm.params?.kelas || "ALL";
+                  return `<select id="sel-preview-student-scope" class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/20 text-xs font-semibold text-white">
+                    <option value="ALL" class="text-slate-900" ${curScope === "ALL" ? "selected" : ""}>Semua Murid (${allowedClasses.length} Kelas)</option>
+                    ${allowedClasses.map((c) => `<option value="${escapeHtml(c)}" class="text-slate-900" ${curScope === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+                  </select>`;
+                })()
+              : ""
+          }
+          ${
             pm.type === "questions"
               ? `<select id="sel-preview-qmode" class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/20 text-xs font-semibold text-white">
                   <option value="soal_only" class="text-slate-900" ${pm.questionPrintMode === "soal_only" ? "selected" : ""}>Tanpa Kunci</option>
@@ -682,6 +724,10 @@ export function bindDocumentPreviewEvents() {
   });
   document.getElementById("sel-preview-qmode")?.addEventListener("change", (e) => {
     state.previewModal.questionPrintMode = e.target.value;
+    triggerRender();
+  });
+  document.getElementById("sel-preview-student-scope")?.addEventListener("change", (e) => {
+    state.previewModal.params = { ...(state.previewModal.params || {}), kelas: e.target.value };
     triggerRender();
   });
   document.getElementById("btn-close-preview-modal")?.addEventListener("click", () => {
