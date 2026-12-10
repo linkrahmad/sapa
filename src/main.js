@@ -164,6 +164,9 @@ function renderApp() {
         break;
     }
 
+    if (state.modals.teacherModal?.open && routeId !== "teachers") {
+      bindTeachersEvents();
+    }
     bindCommonModalEvents();
     bindDocumentPreviewEvents();
   }
