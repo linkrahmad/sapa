@@ -154,24 +154,24 @@ export function renderStaffShell(mainContentHtml) {
         collapsed ? "w-72 lg:w-[78px]" : "w-72 lg:w-[272px]"
       } ${state.mobileSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}">
 
-        <!-- HEADER SIDEBAR & TOMBOL COLLAPSE/EXPAND -->
-        <div class="shrink-0 px-3.5 pt-4 pb-3.5 border-b ${
+        <!-- HEADER SIDEBAR COMPACT & TOMBOL COLLAPSE/EXPAND -->
+        <div class="shrink-0 px-3 py-2.5 border-b ${
           isDark ? "border-blue-900/40" : "border-slate-200/80"
         } flex items-center ${
           collapsed ? "justify-between lg:justify-center" : "justify-between"
         } gap-2">
-          <div class="flex items-center gap-3 min-w-0 ${collapsed ? "lg:hidden" : ""}">
-            ${renderSapaLogoBadge("w-10 h-10")}
+          <div class="flex items-center gap-2.5 min-w-0 ${collapsed ? "lg:hidden" : ""}">
+            ${renderSapaLogoBadge("w-8 h-8")}
             <div class="min-w-0">
-              <div class="text-base font-extrabold tracking-tight leading-none ${isDark ? "text-white" : "text-[#0B192C]"}">SAPA</div>
-              <div class="text-[11px] ${isDark ? "text-blue-300/90" : "text-slate-500"} font-medium truncate mt-1">${escapeHtml(schoolName)}</div>
+              <div class="text-sm font-extrabold tracking-tight leading-none ${isDark ? "text-white" : "text-[#0B192C]"}">SAPA</div>
+              <div class="text-[10px] ${isDark ? "text-blue-300/90" : "text-slate-500"} font-medium truncate mt-0.5">${escapeHtml(schoolName)}</div>
             </div>
           </div>
 
           ${
             collapsed
               ? `<button type="button" id="btn-toggle-sidebar-collapse" aria-label="Perluas Sidebar" title="Perluas Sidebar"
-                  class="hidden lg:inline-flex min-w-[40px] min-h-[40px] rounded-xl ${
+                  class="hidden lg:inline-flex min-w-[36px] min-h-[36px] rounded-xl ${
                     isDark
                       ? "bg-blue-950/80 hover:bg-blue-800/70 border border-blue-800/60 text-blue-200 hover:text-white"
                       : "bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-[#0B192C] shadow-2xs"
@@ -179,7 +179,7 @@ export function renderStaffShell(mainContentHtml) {
                   <i data-lucide="panel-left-open" class="w-4 h-4"></i>
                 </button>`
               : `<button type="button" id="btn-toggle-sidebar-collapse" aria-label="Perkecil Sidebar" title="Perkecil Sidebar"
-                  class="hidden lg:inline-flex min-w-[36px] min-h-[36px] rounded-xl ${
+                  class="hidden lg:inline-flex min-w-[32px] min-h-[32px] rounded-xl ${
                     isDark
                       ? "bg-white/5 hover:bg-white/15 border border-white/10 text-blue-200 hover:text-white"
                       : "bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-[#0B192C] shadow-2xs"
@@ -188,76 +188,77 @@ export function renderStaffShell(mainContentHtml) {
                 </button>`
           }
 
-          <button type="button" id="btn-close-sidebar-x" aria-label="Tutup Menu" class="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl ${
+          <button type="button" id="btn-close-sidebar-x" aria-label="Tutup Menu" class="lg:hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl ${
             isDark ? "text-blue-200 hover:text-white hover:bg-white/10" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200/70"
           }">
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
 
-        <!-- PANEL IDENTITAS AKUN & TOMBOL KELUAR (DI ATAS MENU NAVIGASI) -->
-        <div class="shrink-0 px-3 py-2.5 border-b ${
-          isDark ? "border-blue-900/40 bg-[#091526]/80" : "border-slate-200/80 bg-white/75"
-        } space-y-2">
-          <button type="button" id="btn-sidebar-edit-profile" title="Klik untuk Pengaturan Profil Saya — ${escapeHtml(prof.nama_lengkap)}" aria-label="Pengaturan Profil Saya"
-            class="group w-full text-left cursor-pointer p-2 rounded-2xl ${
-              isDark
-                ? "bg-white/[0.06] hover:bg-white/[0.12] border border-blue-800/40 hover:border-blue-500/60"
-                : "bg-slate-50/90 hover:bg-blue-50/70 border border-slate-200/90 hover:border-blue-300 shadow-2xs"
-            } flex items-center transition ${
-              collapsed ? "gap-2 lg:justify-center lg:p-1.5" : "gap-2.5"
-            }">
-            <div class="relative shrink-0">
-              ${
-                avatarUrl
-                  ? `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(prof.nama_lengkap)}" class="w-9 h-9 rounded-xl object-cover border border-blue-400/40" />`
-                  : `<div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-xs border border-blue-300/30">
-                      ${escapeHtml(initials)}
-                    </div>`
-              }
-              <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ${
-                isDark ? "ring-[#091526]" : "ring-white"
-              }" title="Sedang Aktif"></span>
-            </div>
-            <div class="min-w-0 flex-1 ${collapsed ? "lg:hidden" : ""}">
-              <div class="text-xs font-bold ${isDark ? "text-white" : "text-slate-900"} truncate leading-tight">${escapeHtml(prof.nama_lengkap)}</div>
-              <div class="text-[11px] ${isDark ? "text-blue-300" : "text-slate-500"} truncate mt-0.5 font-medium">${escapeHtml(roleDisplay)}</div>
-            </div>
-            <span class="${collapsed ? "lg:hidden" : ""} shrink-0 w-7 h-7 rounded-lg flex items-center justify-center transition ${
-              isDark ? "text-blue-300 group-hover:text-white group-hover:bg-white/10" : "text-slate-400 group-hover:text-[#2563EB] group-hover:bg-blue-100/70"
-            }">
-              <i data-lucide="user-cog" class="w-3.5 h-3.5"></i>
-            </span>
-          </button>
+        <!-- COMPACT ACCOUNT STRIP: PROFIL INTERAKTIF + TOMBOL KELUAR RINGKAS -->
+        <div class="shrink-0 px-2.5 py-2 border-b ${
+          isDark ? "border-blue-900/40 bg-[#091526]/80" : "border-slate-200/80 bg-white/80"
+        }">
+          <div class="flex ${collapsed ? "flex-col lg:items-center gap-1.5" : "items-center gap-1.5"}">
+            <button type="button" id="btn-sidebar-edit-profile" title="Klik untuk Pengaturan Profil Saya — ${escapeHtml(prof.nama_lengkap)}" aria-label="Pengaturan Profil Saya"
+              class="group min-w-0 flex-1 text-left cursor-pointer ${collapsed ? "lg:flex-none lg:p-1" : "p-1.5"} rounded-xl ${
+                isDark
+                  ? "bg-white/[0.05] hover:bg-white/[0.12] border border-blue-800/35 hover:border-blue-500/60"
+                  : "bg-slate-50/90 hover:bg-blue-50/80 border border-slate-200/80 hover:border-blue-300"
+              } flex items-center gap-2 transition">
+              <div class="relative shrink-0">
+                ${
+                  avatarUrl
+                    ? `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(prof.nama_lengkap)}" class="w-8 h-8 rounded-full object-cover border border-blue-400/40" />`
+                    : `<div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-bold text-[11px] flex items-center justify-center shadow-xs border border-blue-300/30">
+                        ${escapeHtml(initials)}
+                      </div>`
+                }
+                <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ${
+                  isDark ? "ring-[#091526]" : "ring-white"
+                }" title="Sedang Aktif"></span>
+              </div>
+              <div class="min-w-0 flex-1 ${collapsed ? "lg:hidden" : ""}">
+                <div class="text-xs font-bold ${isDark ? "text-white" : "text-slate-900"} truncate leading-tight">${escapeHtml(prof.nama_lengkap)}</div>
+                <div class="text-[10px] ${isDark ? "text-blue-300" : "text-slate-500"} truncate leading-tight mt-0.5 font-medium">${escapeHtml(roleDisplay)}</div>
+              </div>
+              <span class="${collapsed ? "lg:hidden" : ""} shrink-0 w-6 h-6 rounded-lg flex items-center justify-center transition ${
+                isDark ? "text-blue-300/80 group-hover:text-white group-hover:bg-white/10" : "text-slate-400 group-hover:text-[#2563EB] group-hover:bg-blue-100/70"
+              }">
+                <i data-lucide="user-cog" class="w-3.5 h-3.5"></i>
+              </span>
+            </button>
 
-          <button type="button" id="btn-logout-staff" title="Keluar Aplikasi"
-            class="w-full min-h-[36px] ${
-              collapsed ? "px-3 lg:px-0 lg:justify-center" : "px-3"
-            } py-1.5 rounded-xl ${
-              isDark
-                ? "bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30"
-                : "bg-rose-50/90 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200/80"
-            } text-xs font-semibold flex items-center justify-center gap-2 transition">
-            <i data-lucide="log-out" class="w-3.5 h-3.5 shrink-0"></i>
-            <span class="${collapsed ? "lg:hidden" : ""}">Keluar Aplikasi</span>
-          </button>
+            <button type="button" id="btn-logout-staff" title="Keluar Aplikasi" aria-label="Keluar Aplikasi"
+              class="shrink-0 ${
+                collapsed ? "w-full lg:w-9 lg:h-9 lg:px-0 justify-center" : "h-[44px] px-2.5 justify-center"
+              } rounded-xl ${
+                isDark
+                  ? "bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30"
+                  : "bg-rose-50/90 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200/80"
+              } text-[11px] font-bold inline-flex items-center gap-1 transition">
+              <i data-lucide="log-out" class="w-3.5 h-3.5 shrink-0"></i>
+              <span class="${collapsed ? "lg:hidden" : ""}">Keluar</span>
+            </button>
+          </div>
         </div>
 
-        <!-- DAFTAR MENU NAVIGASI (DIKELOMPOKKAN + SCROLLABLE) -->
-        <nav class="flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 space-y-1 sapa-sidebar-scroll">
+        <!-- DAFTAR MENU NAVIGASI (COMPACT + SCROLLABLE) -->
+        <nav class="flex-1 overflow-y-auto overflow-x-hidden px-2.5 py-2 space-y-0.5 sapa-sidebar-scroll">
           ${(() => {
             let lastGroup = "";
             return navItems
-              .map((item) => {
+              .map((item, idx) => {
                 const groupHeader =
                   item.group && item.group !== lastGroup
                     ? (() => {
                         lastGroup = item.group;
+                        const padTop = idx === 0 ? "pt-1" : "pt-2";
                         return collapsed
-                          ? `<div class="hidden lg:block my-2 border-t ${isDark ? "border-blue-900/50" : "border-slate-200"}"></div><div class="lg:hidden px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider ${
+                          ? `<div class="hidden lg:block my-1.5 border-t ${isDark ? "border-blue-900/50" : "border-slate-200"}"></div><div class="lg:hidden px-2.5 ${padTop} pb-0.5 text-[10px] font-bold uppercase tracking-wider ${
                               isDark ? "text-blue-300/60" : "text-slate-400"
                             }">${escapeHtml(item.group)}</div>`
-                          : `<div class="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider ${
+                          : `<div class="px-2.5 ${padTop} pb-0.5 text-[10px] font-bold uppercase tracking-wider ${
                               isDark ? "text-blue-300/60" : "text-slate-400"
                             }">${escapeHtml(item.group)}</div>`;
                       })()
@@ -270,9 +271,9 @@ export function renderStaffShell(mainContentHtml) {
                 if (!hasChildren) {
                   return `${groupHeader}
                     <button type="button" data-nav-menu="${item.id}" title="${escapeHtml(item.label)}" aria-current="${isParentActive ? "page" : "false"}"
-                      class="group relative w-full min-h-[40px] ${
-                        collapsed ? "px-3 lg:px-0 lg:justify-center" : "px-3"
-                      } py-2 rounded-xl text-[13px] font-semibold flex items-center gap-3 transition-colors duration-150 ${
+                      class="group relative w-full min-h-[36px] ${
+                        collapsed ? "px-2.5 lg:px-0 lg:justify-center" : "px-2.5"
+                      } py-1.5 rounded-xl text-[13px] font-semibold flex items-center gap-2.5 transition-colors duration-150 ${
                         isParentActive
                           ? isDark
                             ? "bg-gradient-to-r from-[#2563EB] to-blue-500 text-white shadow-md shadow-blue-950/60"
@@ -304,9 +305,9 @@ export function renderStaffShell(mainContentHtml) {
                 return `${groupHeader}
                   <div class="space-y-1">
                     <button type="button" data-toggle-group="${item.id}" data-first-child="${escapeHtml(firstChildId)}" title="${escapeHtml(item.label)}" aria-expanded="${isExpanded ? "true" : "false"}"
-                      class="group relative w-full min-h-[40px] ${
-                        collapsed ? "px-3 lg:px-0 lg:justify-center" : "px-3 justify-between"
-                      } py-2 rounded-xl text-[13px] font-semibold flex items-center gap-2 transition-colors duration-150 ${
+                      class="group relative w-full min-h-[36px] ${
+                        collapsed ? "px-2.5 lg:px-0 lg:justify-center" : "px-2.5 justify-between"
+                      } py-1.5 rounded-xl text-[13px] font-semibold flex items-center gap-2 transition-colors duration-150 ${
                         isParentActive
                           ? isDark
                             ? "bg-white/15 text-white border border-blue-400/30"
