@@ -1,7 +1,23 @@
 import { state, triggerRender } from "../state/store.js";
 import { escapeHtml, formatIndonesianFullDate, formatScoreNumber, showToast } from "../utils/formatters.js";
 import { getResolvedPrintSignatureContext } from "../services/printIdentityService.js";
-import { exportTableToPdf, exportTableToDocx, exportSasRekapPdf, exportSasRekapDocx, exportStudentReportPdf, exportStudentReportDocx } from "../services/exportService.js";
+import {
+  exportTableToPdf,
+  exportTableToDocx,
+  exportSasRekapPdf,
+  exportSasRekapDocx,
+  exportStudentReportPdf,
+  exportStudentReportDocx,
+  exportAttendanceExcel,
+  exportQuestionsExcel,
+  exportRekapExcel,
+  exportTeacherAdminExcel,
+  exportSasRekapExcel,
+  exportStudentReportExcel,
+  exportStudentListExcel,
+  exportCardsExcel,
+  exportStyledTableExcel
+} from "../services/exportService.js";
 import { computeSasRekapData } from "../utils/sasRekap.js";
 import { computeStudentReportData } from "../utils/reportCard.js";
 import { parseStructuredOptions, evaluateQuestionScore } from "../utils/scoring.js";
@@ -167,28 +183,47 @@ export function buildDocumentPreviewSheetHtml() {
   const params = pm.params || {};
 
   if (pm.type === "cards") {
+    const allowedClasses = getAllowedClasses();
     const clsFilter = params.kelas && params.kelas !== "ALL" ? params.kelas : null;
-    const students = state.data.students.filter((s) => !clsFilter || s.kelas === clsFilter);
+    const students = state.data.students.filter(
+      (s) => allowedClasses.includes(s.kelas) && (!clsFilter || s.kelas === clsFilter)
+    );
     return `
       <div class="doc-paper-sheet ${sizeCls}">
         ${buildOfficialKopHtml()}
-        <div style="text-align:center; font-weight:bold; font-size:12pt; margin-bottom:14px;">KARTU PESERTA ASESMEN BERBASIS KOMPUTER</div>
+        <div style="text-align:center; font-weight:bold; font-size:12pt; margin-bottom:4px;">KARTU PESERTA ASESMEN BERBASIS KOMPUTER</div>
+        <div style="text-align:center; font-size:9.5pt; margin-bottom:14px;">${clsFilter ? `Kelas: ${escapeHtml(clsFilter)}` : `Semua Kelas (${allowedClasses.length})`}</div>
         <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:12px;">
           ${students
-            .map(
-              (s) => `
-            <div class="doc-question-item" style="border:1.5px solid #0f172a; padding:10px; border-radius:6px; font-size:9.5pt;">
-              <div style="font-weight:bold; border-bottom:1px solid #cbd5e1; padding-bottom:4px; margin-bottom:6px; text-align:center;">
+            .map((s) => {
+              const foto = String(s.foto_url || "").trim();
+              const initial = String(s.nama_lengkap || "M").trim().charAt(0).toUpperCase();
+              return `
+            <div class="doc-question-item" style="border:1.5px solid #0f172a; padding:10px; border-radius:6px; font-size:9pt; break-inside:avoid; page-break-inside:avoid;">
+              <div style="font-weight:bold; border-bottom:1px solid #cbd5e1; padding-bottom:4px; margin-bottom:6px; text-align:center; font-size:8.5pt;">
                 KARTU PESERTA SAPA — ${escapeHtml(state.settings.school.schoolName)}
               </div>
-              <table style="width:100%; font-size:9.5pt;">
-                <tr><td style="width:70px;">Nama</td><td>: <strong>${escapeHtml(s.nama_lengkap)}</strong></td></tr>
-                <tr><td>Kelas</td><td>: ${escapeHtml(s.kelas)}</td></tr>
-                <tr><td>L/P</td><td>: ${escapeHtml(s.jenis_kelamin || "L")}</td></tr>
-                <tr><td>TOKEN</td><td>: <strong style="font-family:monospace; font-size:11pt; letter-spacing:1px;">${escapeHtml(s.token || s.access_code || "-")}</strong></td></tr>
+              <table style="width:100%; border-collapse:collapse; font-size:9pt;">
+                <tr>
+                  <td style="width:66px; vertical-align:top; padding-right:8px;">
+                    ${
+                      foto
+                        ? `<img src="${escapeHtml(foto)}" alt="${escapeHtml(s.nama_lengkap)}" style="width:58px; height:76px; object-fit:cover; border:1px solid #64748b; border-radius:4px; display:block;" />`
+                        : `<div style="width:58px; height:76px; border:1px dashed #94a3b8; border-radius:4px; background:#f8fafc; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:16pt; color:#64748b; text-align:center; line-height:76px;">${escapeHtml(initial)}</div>`
+                    }
+                  </td>
+                  <td style="vertical-align:top;">
+                    <table style="width:100%; font-size:9pt; line-height:1.45;">
+                      <tr><td style="width:52px;">Nama</td><td>: <strong>${escapeHtml(s.nama_lengkap)}</strong></td></tr>
+                      <tr><td>Kelas</td><td>: ${escapeHtml(s.kelas)}</td></tr>
+                      <tr><td>L/P</td><td>: ${escapeHtml(s.jenis_kelamin || "L")}</td></tr>
+                      <tr><td>TOKEN</td><td>: <strong style="font-family:monospace; font-size:10.5pt; letter-spacing:1px;">${escapeHtml(s.token || s.access_code || "-")}</strong></td></tr>
+                    </table>
+                  </td>
+                </tr>
               </table>
-            </div>`
-            )
+            </div>`;
+            })
             .join("")}
         </div>
       </div>
@@ -698,6 +733,7 @@ export function renderDocumentPreviewModal() {
           }
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-preview-export-xlsx" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">Unduh XLSX</button>
           <button type="button" id="btn-preview-export-word" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Unduh DOCX</button>
           <button type="button" id="btn-preview-export-pdf" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Unduh PDF</button>
           <button type="button" id="btn-preview-print-now" class="px-4 py-1.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold">Cetak</button>
@@ -740,6 +776,88 @@ export function bindDocumentPreviewEvents() {
     if (!printArea) return;
     printArea.innerHTML = buildDocumentPreviewSheetHtml();
     setTimeout(() => window.print(), 120);
+  });
+
+  document.getElementById("btn-preview-export-xlsx")?.addEventListener("click", () => {
+    const t = state.previewModal.type;
+    const p = state.previewModal.params || {};
+    if (t === "student_list") {
+      exportStudentListExcel(p.kelas || "ALL");
+      return;
+    }
+    if (t === "cards") {
+      exportCardsExcel(p.kelas || "ALL");
+      return;
+    }
+    if (t === "daily_attendance") {
+      exportAttendanceExcel("daily", p);
+      return;
+    }
+    if (t === "rekap_attendance") {
+      exportAttendanceExcel("rekap", p);
+      return;
+    }
+    if (t === "questions") {
+      exportQuestionsExcel(p.assessmentId);
+      return;
+    }
+    if (t === "rekap") {
+      exportRekapExcel(p.kelas, p.assessmentId);
+      return;
+    }
+    if (t === "sas_rekap") {
+      exportSasRekapExcel(computeSasRekapData(p));
+      return;
+    }
+    if (t === "student_report") {
+      exportStudentReportExcel(computeStudentReportData(p));
+      return;
+    }
+    if (t === "teacher_admin") {
+      exportTeacherAdminExcel(p.rows || []);
+      return;
+    }
+    if (t === "student_answer_sheets") {
+      const kelas = p.kelas || "";
+      const asmId = p.assessmentId || "";
+      const targetStuId = p.studentId || "ALL";
+      const asm = state.data.assessments.find((a) => String(a.id) === String(asmId));
+      const kktp = Number(asm?.kktp || 75);
+      const classStudents = state.data.students.filter((s) => s.kelas === kelas);
+      const targetStudents =
+        targetStuId === "ALL"
+          ? classStudents.filter((s) =>
+              state.data.exam_sessions.some(
+                (x) => String(x.assessment_id) === String(asmId) && String(x.student_id) === String(s.id) && x.status === "selesai"
+              )
+            )
+          : classStudents.filter((s) => String(s.id) === String(targetStuId));
+      const rows = targetStudents.map((stu, idx) => {
+        const ses = state.data.exam_sessions.find(
+          (x) => String(x.assessment_id) === String(asmId) && String(x.student_id) === String(stu.id)
+        );
+        const nilai = Number(ses?.skor || 0);
+        return [idx + 1, stu.nama_lengkap, kelas, asm?.judul || "-", nilai, nilai >= kktp ? "Tuntas" : "Perlu Bimbingan"];
+      });
+      exportStyledTableExcel({
+        title: "REKAP LEMBAR JAWABAN MURID (HASIL UJIAN)",
+        subtitle: `Asesmen: ${asm?.judul || "-"} | Mapel: ${asm?.mata_pelajaran || "-"} | Kelas: ${kelas}`,
+        headers: ["No", "Nama Murid", "Kelas", "Paket Asesmen", "Nilai Akhir", "Status KKTP"],
+        rows,
+        filename: `Lembar_Jawaban_${kelas.replace(/\s+/g, "_")}.xlsx`
+      });
+      return;
+    }
+    const tab = extractTabularDataForPreview();
+    if (tab) {
+      exportStyledTableExcel({
+        title: tab.title,
+        subtitle: tab.subtitle,
+        headers: tab.headers,
+        rows: tab.rows,
+        filename: `Dokumen_SAPA_${t}.xlsx`
+      });
+    }
   });
 
   document.getElementById("btn-preview-export-pdf")?.addEventListener("click", () => {
