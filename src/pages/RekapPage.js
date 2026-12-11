@@ -69,7 +69,7 @@ export function renderRekapPage() {
 
   return `
     <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+      <div class="sapa-sticky-inner flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-lg font-bold text-slate-900">Rekap Nilai</h2>
           <p class="text-xs sm:text-sm text-slate-500">Rekapitulasi nilai per kategori asesmen dan Laporan Hasil Belajar Murid.</p>
