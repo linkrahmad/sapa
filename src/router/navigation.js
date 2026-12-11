@@ -3,16 +3,16 @@ import { isAdminUser } from "../utils/permissions.js";
 
 /**
  * Susunan Menu Utama & Submenu SAPA (Dikelompokkan Secara Logis):
- * - Utama: Dashboard Utama
- * - Data Master & Akademik: Data Kelas, Data Mata Pelajaran, Data Akun Guru, Data Murid & Kartu, Administrasi Guru
- * - Kegiatan & Asesmen: Absensi Murid, Bank Soal & Ujian (4 submenu), Monitoring Asesmen
+ * - Utama: Dashboard SAPA
+ * - Data Master & Akademik: Administrasi Guru, Data Kelas, Data Mata Pelajaran, Data Akun Guru, Data Murid & Kartu
+ * - Kegiatan & Asesmen: Absensi Murid, Monitoring Asesmen, Bank Soal & Ujian (4 submenu)
  * - Evaluasi & Pelaporan: Rekap Nilai (6 submenu)
  * - Sistem & Pengaturan: Pengaturan (3 submenu), Tentang SAPA
  */
 export function getNavItemsForProfile(profile) {
   const admin = isAdminUser(profile);
   return [
-    { id: "dashboard", group: "Utama", label: "Dashboard Utama", shortLabel: "Beranda", icon: "layout-dashboard", primaryMobile: true },
+    { id: "dashboard", group: "Utama", label: "Dashboard SAPA", shortLabel: "Dashboard", icon: "layout-dashboard", primaryMobile: true },
 
     { id: "administrations", group: "Data Master & Akademik", label: "Administrasi Guru", shortLabel: "Adm. Guru", icon: "folder-kanban", primaryMobile: false },
     ...(admin ? [{ id: "classes", group: "Data Master & Akademik", label: "Data Kelas", shortLabel: "Kelas", icon: "school", primaryMobile: false }] : []),
@@ -21,6 +21,7 @@ export function getNavItemsForProfile(profile) {
     { id: "students", group: "Data Master & Akademik", label: "Data Murid & Kartu", shortLabel: "Murid", icon: "users", primaryMobile: false },
 
     { id: "attendance", group: "Kegiatan & Asesmen", label: "Absensi Murid", shortLabel: "Absensi", icon: "calendar-check", primaryMobile: true },
+    { id: "monitoring", group: "Kegiatan & Asesmen", label: "Monitoring Asesmen", shortLabel: "Monitor", icon: "monitor-check", primaryMobile: true },
     {
       id: "assessments",
       group: "Kegiatan & Asesmen",
@@ -35,7 +36,6 @@ export function getNavItemsForProfile(profile) {
         { id: "asm_other", label: "Asesmen Tambahan", jenis: "Lainnya" }
       ]
     },
-    { id: "monitoring", group: "Kegiatan & Asesmen", label: "Monitoring Asesmen", shortLabel: "Monitor", icon: "monitor-check", primaryMobile: true },
 
     {
       id: "rekap",
