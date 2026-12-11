@@ -33,8 +33,8 @@ export const state = {
   onlineUsers: [],
   activeMenu: "dashboard",
   expandedSidebarGroups: {
-    assessments: true,
-    rekap: true,
+    assessments: false,
+    rekap: false,
     settings_group: false,
     backup_restore: false
   },
