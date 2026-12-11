@@ -104,8 +104,8 @@ export function renderDashboardPage() {
         </div>
       </section>
 
-      <!-- KARTU STATISTIK UTAMA (BERWARNA HARMONIS DI LIGHT & DARK MODE) -->
-      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 items-stretch">
+      <!-- KARTU STATISTIK UTAMA (BENTO STAGGERED DI LIGHT & DARK MODE) -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 items-stretch sapa-bento-stagger">
         <div class="sapa-kpi-card sapa-kpi-indigo rounded-2xl p-4 border shadow-xs sapa-card-3d flex items-center justify-between gap-3 h-full">
           <div class="flex flex-col justify-between min-w-0 h-full space-y-1.5">
             <div class="text-xs font-semibold text-slate-600 leading-snug whitespace-nowrap">Kelas Kewenangan</div>
@@ -182,7 +182,7 @@ export function renderDashboardPage() {
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sapa-bento-stagger">
           <button type="button" data-quick-nav="assessments"
             class="sapa-quick-card sapa-quick-indigo group p-4 rounded-2xl border text-left transition-all flex items-start justify-between gap-3">
             <div class="space-y-1.5">
@@ -231,6 +231,49 @@ export function renderDashboardPage() {
             <i data-lucide="arrow-up-right" class="w-4 h-4 text-emerald-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0 mt-1"></i>
           </button>
         </div>
+
+        ${(() => {
+          const attPct = studentsCount > 0 ? Math.min(100, Math.round((todayPresentCount / studentsCount) * 100)) : 0;
+          const activeAsmPct = allowedAsms.length > 0 ? Math.min(100, Math.round((activeAsms.length / allowedAsms.length) * 100)) : 0;
+          const totalTargetSessions = Math.max(1, studentsCount * Math.max(1, activeAsms.length));
+          const donePct = studentsCount > 0 && activeAsms.length > 0 ? Math.min(100, Math.round((completedSessions / totalTargetSessions) * 100)) : 0;
+          return `
+            <div class="pt-3 border-t border-slate-200/70 grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70 space-y-2" title="Kehadiran hari ini: ${todayPresentCount} dari ${studentsCount} murid (${attPct}%)">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-700">Kehadiran Hari Ini</span>
+                  <span class="font-extrabold text-[#1D4ED8] sapa-tabular">${attPct}%</span>
+                </div>
+                <div class="h-2.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
+                  <div class="h-full rounded-full bg-gradient-to-r from-[#1D4ED8] to-sky-500 sapa-chart-bar" style="width: ${attPct}%"></div>
+                </div>
+                <div class="text-[11px] text-slate-500">${todayPresentCount} dari ${studentsCount} murid hadir</div>
+              </div>
+
+              <div class="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70 space-y-2" title="Paket asesmen aktif: ${activeAsms.length} dari ${allowedAsms.length} paket (${activeAsmPct}%)">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-700">Kesiapan Paket Asesmen</span>
+                  <span class="font-extrabold text-sky-600 sapa-tabular">${activeAsmPct}%</span>
+                </div>
+                <div class="h-2.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
+                  <div class="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-400 sapa-chart-bar" style="width: ${activeAsmPct}%"></div>
+                </div>
+                <div class="text-[11px] text-slate-500">${activeAsms.length} aktif dari ${allowedAsms.length} paket</div>
+              </div>
+
+              <div class="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70 space-y-2" title="Sesi ujian selesai: ${completedSessions} sesi tersimpan">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-700">Progres Penyelesaian Ujian</span>
+                  <span class="font-extrabold text-emerald-600 sapa-tabular">${donePct}%</span>
+                </div>
+                <div class="h-2.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
+                  <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 sapa-chart-bar" style="width: ${donePct}%"></div>
+                </div>
+                <div class="text-[11px] text-slate-500">${completedSessions} sesi selesai tersimpan</div>
+              </div>
+            </div>
+          `;
+        })()}
       </section>
 
       <!-- DAFTAR AKUN YANG SEDANG ONLINE (KHUSUS ROLE ADMIN) -->
