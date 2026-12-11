@@ -104,74 +104,168 @@ export function renderDashboardPage() {
         </div>
       </section>
 
-      <!-- KARTU STATISTIK UTAMA (BENTO STAGGERED DI LIGHT & DARK MODE) -->
-      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 items-stretch sapa-bento-stagger">
-        <div class="sapa-kpi-card sapa-kpi-indigo rounded-2xl p-4 border shadow-xs sapa-card-3d flex items-center justify-between gap-3 h-full">
-          <div class="flex flex-col justify-between min-w-0 h-full space-y-1.5">
-            <div class="text-xs font-semibold text-slate-600 leading-snug whitespace-nowrap">Kelas Kewenangan</div>
-            <div class="text-2xl font-extrabold text-indigo-700 sapa-kpi-num sapa-tabular leading-none">${allowedClasses.length}</div>
-            <div class="text-[11px] text-slate-500 font-medium leading-tight">Rombel aktif</div>
-          </div>
-          <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-            <i data-lucide="school" class="w-4 h-4"></i>
-          </div>
-        </div>
+      <!-- BARIS BENTO GRID 2 KOLOM: KIRI 3x2 KARTU METRIK + KANAN 3 DIAGRAM RADIAL -->
+      ${(() => {
+        const attPct = studentsCount > 0 ? Math.min(100, Math.round((todayPresentCount / studentsCount) * 100)) : 0;
+        const activeAsmPct = allowedAsms.length > 0 ? Math.min(100, Math.round((activeAsms.length / allowedAsms.length) * 100)) : 0;
+        const totalTargetSessions = Math.max(1, studentsCount * Math.max(1, activeAsms.length));
+        const donePct = studentsCount > 0 && activeAsms.length > 0 ? Math.min(100, Math.round((completedSessions / totalTargetSessions) * 100)) : 0;
+        const ringCirc = 2 * Math.PI * 38;
+        const renderRadialGauge = ({ id, title, pct, subtext, gradStart, gradEnd, textCls, boxCls, tooltip }) => {
+          const targetOffset = ringCirc * (1 - pct / 100);
+          return `
+            <div class="sapa-radial-card rounded-2xl p-3 border ${boxCls} flex flex-col items-center justify-between text-center gap-2" title="${escapeHtml(tooltip)}">
+              <div class="relative w-20 h-20 sm:w-[88px] sm:h-[88px] flex items-center justify-center">
+                <svg viewBox="0 0 96 96" class="w-full h-full">
+                  <defs>
+                    <linearGradient id="${id}" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="${gradStart}" />
+                      <stop offset="100%" stop-color="${gradEnd}" />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="48" cy="48" r="38" fill="none" stroke-width="8.5" class="sapa-radial-track" />
+                  <circle cx="48" cy="48" r="38" fill="none" stroke="url(#${id})" stroke-width="8.5"
+                    stroke-linecap="round"
+                    stroke-dasharray="${ringCirc.toFixed(2)}"
+                    stroke-dashoffset="${ringCirc.toFixed(2)}"
+                    data-target-offset="${targetOffset.toFixed(2)}"
+                    class="sapa-radial-ring"
+                    transform="rotate(-90 48 48)" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span class="sapa-radial-pct text-base sm:text-lg font-extrabold sapa-tabular ${textCls}" data-target-pct="${pct}">0%</span>
+                </div>
+              </div>
+              <div class="space-y-0.5 min-w-0 w-full">
+                <div class="text-xs font-bold text-slate-800 leading-tight">${escapeHtml(title)}</div>
+                <div class="text-[11px] text-slate-500 font-medium leading-tight truncate">${escapeHtml(subtext)}</div>
+              </div>
+            </div>
+          `;
+        };
 
-        <div class="sapa-kpi-card sapa-kpi-cyan rounded-2xl p-4 border shadow-xs sapa-card-3d flex items-center justify-between gap-3 h-full">
-          <div class="flex flex-col justify-between min-w-0 h-full space-y-1.5">
-            <div class="text-xs font-semibold text-slate-600 leading-snug whitespace-nowrap">Mata Pelajaran</div>
-            <div class="text-2xl font-extrabold text-cyan-700 sapa-kpi-num sapa-tabular leading-none">${allowedSubjects.length}</div>
-            <div class="text-[11px] text-slate-500 font-medium leading-tight">Mapel diampu</div>
-          </div>
-          <div class="w-10 h-10 rounded-2xl bg-cyan-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-            <i data-lucide="book-open" class="w-4 h-4"></i>
-          </div>
-        </div>
+        return `
+          <section class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+            <!-- KOLOM KIRI: GRID 3x2 KARTU METRIK COMPACT -->
+            <div class="xl:col-span-7 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 items-stretch sapa-bento-stagger">
+              <div class="sapa-kpi-card sapa-kpi-indigo rounded-2xl p-3.5 border shadow-xs sapa-card-3d flex items-center justify-between gap-2.5 h-full">
+                <div class="flex flex-col justify-between min-w-0 h-full space-y-1">
+                  <div class="text-xs font-semibold text-slate-700 leading-snug">Kelas Kewenangan</div>
+                  <div class="text-2xl font-extrabold text-indigo-700 sapa-kpi-num sapa-tabular leading-none">${allowedClasses.length}</div>
+                  <div class="text-[11px] text-slate-500 font-medium leading-tight">Rombel aktif</div>
+                </div>
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <i data-lucide="school" class="w-4 h-4"></i>
+                </div>
+              </div>
 
-        <div class="sapa-kpi-card sapa-kpi-violet rounded-2xl p-4 border shadow-xs sapa-card-3d flex items-center justify-between gap-3 h-full">
-          <div class="flex flex-col justify-between min-w-0 h-full space-y-1.5">
-            <div class="text-xs font-semibold text-slate-600 leading-snug whitespace-nowrap">Total Murid</div>
-            <div class="text-2xl font-extrabold text-violet-700 sapa-kpi-num sapa-tabular leading-none">${studentsCount}</div>
-            <div class="text-[11px] text-slate-500 font-medium leading-tight">Murid</div>
-          </div>
-          <div class="w-10 h-10 rounded-2xl bg-violet-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-            <i data-lucide="users" class="w-4 h-4"></i>
-          </div>
-        </div>
+              <div class="sapa-kpi-card sapa-kpi-cyan rounded-2xl p-3.5 border shadow-xs sapa-card-3d flex items-center justify-between gap-2.5 h-full">
+                <div class="flex flex-col justify-between min-w-0 h-full space-y-1">
+                  <div class="text-xs font-semibold text-slate-700 leading-snug">Mata Pelajaran</div>
+                  <div class="text-2xl font-extrabold text-cyan-700 sapa-kpi-num sapa-tabular leading-none">${allowedSubjects.length}</div>
+                  <div class="text-[11px] text-slate-500 font-medium leading-tight">Mapel diampu</div>
+                </div>
+                <div class="w-9 h-9 rounded-xl bg-cyan-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <i data-lucide="book-open" class="w-4 h-4"></i>
+                </div>
+              </div>
 
-        <div class="sapa-kpi-card sapa-kpi-emerald rounded-2xl p-4 border shadow-xs sapa-card-3d flex items-center justify-between gap-3 h-full">
-          <div class="flex flex-col justify-between min-w-0 h-full space-y-1.5">
-            <div class="text-xs font-semibold text-slate-600 leading-snug whitespace-nowrap">Hadir Hari Ini</div>
-            <div class="text-2xl font-extrabold text-emerald-700 sapa-kpi-num sapa-tabular leading-none">${todayPresentCount}</div>
-            <div class="text-[11px] text-slate-500 font-medium leading-tight">Murid hadir</div>
-          </div>
-          <div class="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-            <i data-lucide="calendar-check" class="w-4 h-4"></i>
-          </div>
-        </div>
+              <div class="sapa-kpi-card sapa-kpi-violet rounded-2xl p-3.5 border shadow-xs sapa-card-3d flex items-center justify-between gap-2.5 h-full">
+                <div class="flex flex-col justify-between min-w-0 h-full space-y-1">
+                  <div class="text-xs font-semibold text-slate-700 leading-snug">Total Murid</div>
+                  <div class="text-2xl font-extrabold text-violet-700 sapa-kpi-num sapa-tabular leading-none">${studentsCount}</div>
+                  <div class="text-[11px] text-slate-500 font-medium leading-tight">Murid</div>
+                </div>
+                <div class="w-9 h-9 rounded-xl bg-violet-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <i data-lucide="users" class="w-4 h-4"></i>
+                </div>
+              </div>
 
-        <div class="sapa-kpi-card sapa-kpi-amber rounded-2xl p-4 border shadow-xs sapa-card-3d flex items-center justify-between gap-3 h-full">
-          <div class="flex flex-col justify-between min-w-0 h-full space-y-1.5">
-            <div class="text-xs font-semibold text-slate-600 leading-snug whitespace-nowrap">Paket Asesmen</div>
-            <div class="text-2xl font-extrabold text-amber-700 sapa-kpi-num sapa-tabular leading-none">${allowedAsms.length}</div>
-            <div class="text-[11px] text-slate-500 font-medium leading-tight">${activeAsms.length} aktif</div>
-          </div>
-          <div class="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
-            <i data-lucide="file-check-2" class="w-4 h-4"></i>
-          </div>
-        </div>
+              <div class="sapa-kpi-card sapa-kpi-emerald rounded-2xl p-3.5 border shadow-xs sapa-card-3d flex items-center justify-between gap-2.5 h-full">
+                <div class="flex flex-col justify-between min-w-0 h-full space-y-1">
+                  <div class="text-xs font-semibold text-slate-700 leading-snug">Hadir Hari Ini</div>
+                  <div class="text-2xl font-extrabold text-emerald-700 sapa-kpi-num sapa-tabular leading-none">${todayPresentCount}</div>
+                  <div class="text-[11px] text-slate-500 font-medium leading-tight">Murid hadir</div>
+                </div>
+                <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                </div>
+              </div>
 
-        <div class="sapa-kpi-card sapa-kpi-sky rounded-2xl p-4 border shadow-xs sapa-card-3d flex items-center justify-between gap-3 h-full">
-          <div class="flex flex-col justify-between min-w-0 h-full space-y-1.5">
-            <div class="text-xs font-semibold text-slate-600 leading-snug whitespace-nowrap">Ujian Selesai</div>
-            <div class="text-2xl font-extrabold text-sky-700 sapa-kpi-num sapa-tabular leading-none">${completedSessions}</div>
-            <div class="text-[11px] text-slate-500 font-medium leading-tight">Sesi tersimpan</div>
-          </div>
-          <div class="w-10 h-10 rounded-2xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-            <i data-lucide="award" class="w-4 h-4"></i>
-          </div>
-        </div>
-      </section>
+              <div class="sapa-kpi-card sapa-kpi-amber rounded-2xl p-3.5 border shadow-xs sapa-card-3d flex items-center justify-between gap-2.5 h-full">
+                <div class="flex flex-col justify-between min-w-0 h-full space-y-1">
+                  <div class="text-xs font-semibold text-slate-700 leading-snug">Paket Asesmen</div>
+                  <div class="text-2xl font-extrabold text-amber-700 sapa-kpi-num sapa-tabular leading-none">${allowedAsms.length}</div>
+                  <div class="text-[11px] text-slate-500 font-medium leading-tight">${activeAsms.length} aktif</div>
+                </div>
+                <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <i data-lucide="file-check-2" class="w-4 h-4"></i>
+                </div>
+              </div>
+
+              <div class="sapa-kpi-card sapa-kpi-sky rounded-2xl p-3.5 border shadow-xs sapa-card-3d flex items-center justify-between gap-2.5 h-full">
+                <div class="flex flex-col justify-between min-w-0 h-full space-y-1">
+                  <div class="text-xs font-semibold text-slate-700 leading-snug">Ujian Selesai</div>
+                  <div class="text-2xl font-extrabold text-sky-700 sapa-kpi-num sapa-tabular leading-none">${completedSessions}</div>
+                  <div class="text-[11px] text-slate-500 font-medium leading-tight">Sesi tersimpan</div>
+                </div>
+                <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <i data-lucide="award" class="w-4 h-4"></i>
+                </div>
+              </div>
+            </div>
+
+            <!-- KOLOM KANAN: PANEL 3 DIAGRAM PERSENTASE RADIAL HIDUP -->
+            <div class="xl:col-span-5 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-sm sm:text-base font-extrabold text-[#0B192C] flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-[#2563EB] animate-pulse"></span>
+                    <span>Analitik Progres Real-Time</span>
+                  </h2>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Ringkasan persentase kehadiran, kesiapan asesmen, &amp; penyelesaian ujian.</p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 flex-1 items-stretch">
+                ${renderRadialGauge({
+                  id: "sapaGradAtt",
+                  title: "Kehadiran Hari Ini",
+                  pct: attPct,
+                  subtext: `${todayPresentCount} dari ${studentsCount} murid`,
+                  gradStart: "#2563EB",
+                  gradEnd: "#6366F1",
+                  textCls: "text-indigo-700 sapa-kpi-num",
+                  boxCls: "bg-indigo-50/70 border-indigo-200/80",
+                  tooltip: `Kehadiran hari ini: ${todayPresentCount} dari ${studentsCount} murid (${attPct}%)`
+                })}
+                ${renderRadialGauge({
+                  id: "sapaGradAsm",
+                  title: "Kesiapan Asesmen",
+                  pct: activeAsmPct,
+                  subtext: `${activeAsms.length} dari ${allowedAsms.length} paket`,
+                  gradStart: "#0284C7",
+                  gradEnd: "#22D3EE",
+                  textCls: "text-cyan-700 sapa-kpi-num",
+                  boxCls: "bg-sky-50/80 border-sky-200/80",
+                  tooltip: `Paket asesmen aktif: ${activeAsms.length} dari ${allowedAsms.length} paket (${activeAsmPct}%)`
+                })}
+                ${renderRadialGauge({
+                  id: "sapaGradDone",
+                  title: "Ujian Selesai",
+                  pct: donePct,
+                  subtext: `${completedSessions} sesi selesai`,
+                  gradStart: "#059669",
+                  gradEnd: "#34D399",
+                  textCls: "text-emerald-700 sapa-kpi-num",
+                  boxCls: "bg-emerald-50/80 border-emerald-200/80",
+                  tooltip: `Progres penyelesaian ujian: ${completedSessions} sesi tersimpan (${donePct}%)`
+                })}
+              </div>
+            </div>
+          </section>
+        `;
+      })()}
 
       <!-- AKSES CEPAT ADMINISTRASI & EVALUASI -->
       <section class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
@@ -231,49 +325,6 @@ export function renderDashboardPage() {
             <i data-lucide="arrow-up-right" class="w-4 h-4 text-emerald-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0 mt-1"></i>
           </button>
         </div>
-
-        ${(() => {
-          const attPct = studentsCount > 0 ? Math.min(100, Math.round((todayPresentCount / studentsCount) * 100)) : 0;
-          const activeAsmPct = allowedAsms.length > 0 ? Math.min(100, Math.round((activeAsms.length / allowedAsms.length) * 100)) : 0;
-          const totalTargetSessions = Math.max(1, studentsCount * Math.max(1, activeAsms.length));
-          const donePct = studentsCount > 0 && activeAsms.length > 0 ? Math.min(100, Math.round((completedSessions / totalTargetSessions) * 100)) : 0;
-          return `
-            <div class="pt-3 border-t border-slate-200/70 grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div class="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70 space-y-2" title="Kehadiran hari ini: ${todayPresentCount} dari ${studentsCount} murid (${attPct}%)">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-semibold text-slate-700">Kehadiran Hari Ini</span>
-                  <span class="font-extrabold text-[#1D4ED8] sapa-tabular">${attPct}%</span>
-                </div>
-                <div class="h-2.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
-                  <div class="h-full rounded-full bg-gradient-to-r from-[#1D4ED8] to-sky-500 sapa-chart-bar" style="width: ${attPct}%"></div>
-                </div>
-                <div class="text-[11px] text-slate-500">${todayPresentCount} dari ${studentsCount} murid hadir</div>
-              </div>
-
-              <div class="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70 space-y-2" title="Paket asesmen aktif: ${activeAsms.length} dari ${allowedAsms.length} paket (${activeAsmPct}%)">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-semibold text-slate-700">Kesiapan Paket Asesmen</span>
-                  <span class="font-extrabold text-sky-600 sapa-tabular">${activeAsmPct}%</span>
-                </div>
-                <div class="h-2.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
-                  <div class="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-400 sapa-chart-bar" style="width: ${activeAsmPct}%"></div>
-                </div>
-                <div class="text-[11px] text-slate-500">${activeAsms.length} aktif dari ${allowedAsms.length} paket</div>
-              </div>
-
-              <div class="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70 space-y-2" title="Sesi ujian selesai: ${completedSessions} sesi tersimpan">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-semibold text-slate-700">Progres Penyelesaian Ujian</span>
-                  <span class="font-extrabold text-emerald-600 sapa-tabular">${donePct}%</span>
-                </div>
-                <div class="h-2.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
-                  <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 sapa-chart-bar" style="width: ${donePct}%"></div>
-                </div>
-                <div class="text-[11px] text-slate-500">${completedSessions} sesi selesai tersimpan</div>
-              </div>
-            </div>
-          `;
-        })()}
       </section>
 
       <!-- DAFTAR AKUN YANG SEDANG ONLINE (KHUSUS ROLE ADMIN) -->
@@ -696,6 +747,39 @@ export function renderDashboardPage() {
 }
 
 export function bindDashboardEvents() {
+  const reducedMotion = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  const rings = document.querySelectorAll(".sapa-radial-ring[data-target-offset]");
+  const pctLabels = document.querySelectorAll(".sapa-radial-pct[data-target-pct]");
+
+  if (reducedMotion) {
+    rings.forEach((el) => el.setAttribute("stroke-dashoffset", el.getAttribute("data-target-offset") || "0"));
+    pctLabels.forEach((el) => {
+      el.textContent = `${el.getAttribute("data-target-pct") || 0}%`;
+    });
+  } else {
+    requestAnimationFrame(() => {
+      rings.forEach((el) => {
+        el.setAttribute("stroke-dashoffset", el.getAttribute("data-target-offset") || "0");
+      });
+    });
+    pctLabels.forEach((el) => {
+      const target = Number(el.getAttribute("data-target-pct") || 0);
+      if (target <= 0) {
+        el.textContent = "0%";
+        return;
+      }
+      const startTime = performance.now();
+      const duration = 650;
+      const tick = (now) => {
+        const t = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = `${Math.round(target * eased)}%`;
+        if (t < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+
   document.querySelectorAll("[data-quick-nav]").forEach((btn) => {
     btn.addEventListener("click", () => navigateTo(btn.getAttribute("data-quick-nav")));
   });
