@@ -35,7 +35,7 @@ export function renderTeacherAdminPage() {
 
   return `
     <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="sapa-sticky-inner flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-lg font-bold text-slate-900">Administrasi Guru &amp; Perangkat Ajar</h2>
           <p class="text-xs sm:text-sm text-slate-500">Kelola CP, TP, ATP, Modul Ajar, Prota, Promes, Jurnal Mengajar, Kisi-Kisi, Jadwal, &amp; Kalender Pendidikan.</p>
