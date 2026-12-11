@@ -407,6 +407,13 @@ export async function forceStudentLogoutToLogin(title, message, { clearAssessmen
   try { sessionStorage.clear(); } catch (_) {}
 
   state.session = null;
+  state.activeMenu = "dashboard";
+  state.expandedSidebarGroups = {
+    assessments: false,
+    rekap: false,
+    settings_group: false,
+    backup_restore: false
+  };
   state._activeExam = null;
   state._isAuthorizedExamExit = false;
   state._submitConfirmOpen = false;
@@ -533,6 +540,13 @@ export async function logoutSession(silent = false) {
   localStorage.removeItem("sapa_staff_session_v1");
   localStorage.removeItem("sapa_student_session_v1");
   state.session = null;
+  state.activeMenu = "dashboard";
+  state.expandedSidebarGroups = {
+    assessments: false,
+    rekap: false,
+    settings_group: false,
+    backup_restore: false
+  };
   state._activeExam = null;
   state._portalFullscreenAlert = { open: false, reason: "" };
   state._preExamPrayerModal = { open: false, assessmentId: "", title: "", mapel: "", durasi: 60, isResume: false };
