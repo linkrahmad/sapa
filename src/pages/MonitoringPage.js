@@ -81,39 +81,41 @@ export function renderMonitoringPage() {
 
   return `
     <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-lg font-bold text-slate-900">Monitoring Asesmen Real-Time</h2>
-          <p class="text-xs sm:text-sm text-slate-500">Pantau rincian progres soal, status online, pelanggaran, blokir, dan reset sesi/ujian.</p>
+      <div class="sapa-sticky-inner space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Monitoring Asesmen Real-Time</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Pantau rincian progres soal, status online, pelanggaran, blokir, dan reset sesi/ujian.</p>
+          </div>
+          <div class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/90 text-[11px] font-semibold flex flex-wrap items-center gap-1.5">
+            <span class="text-slate-500">Progres:</span>
+            <span class="sapa-mon-correct text-emerald-600 font-bold">Benar</span>
+            <span class="text-slate-400">/</span>
+            <span class="sapa-mon-wrong text-rose-600 font-bold">Salah</span>
+            <span class="text-slate-400">/</span>
+            <span class="sapa-mon-unanswered text-blue-600 font-bold">Belum Dijawab</span>
+            <span class="text-slate-400">/</span>
+            <span class="sapa-mon-total text-slate-900 font-bold">Total</span>
+          </div>
         </div>
-        <div class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/90 text-[11px] font-semibold flex flex-wrap items-center gap-1.5">
-          <span class="text-slate-500">Progres:</span>
-          <span class="sapa-mon-correct text-emerald-600 font-bold">Benar</span>
-          <span class="text-slate-400">/</span>
-          <span class="sapa-mon-wrong text-rose-600 font-bold">Salah</span>
-          <span class="text-slate-400">/</span>
-          <span class="sapa-mon-unanswered text-blue-600 font-bold">Belum Dijawab</span>
-          <span class="text-slate-400">/</span>
-          <span class="sapa-mon-total text-slate-900 font-bold">Total</span>
-        </div>
-      </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <select id="mon-filter-class" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
-          <option value="ALL">Semua Kelas</option>
-          ${allowedClasses.map((c) => `<option value="${escapeHtml(c)}" ${fClass === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
-        </select>
-        <select id="mon-filter-judul" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
-          <option value="ALL">Semua Asesmen Aktif</option>
-          ${classFilteredAsms.map((a) => `<option value="${a.id}" ${String(fJudul) === String(a.id) ? "selected" : ""}>${escapeHtml(getSubjectShortLabel(a.mata_pelajaran))} — ${escapeHtml(a.judul)}</option>`).join("")}
-        </select>
-        <select id="mon-filter-online" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
-          <option value="ALL" ${fOnline === "ALL" ? "selected" : ""}>Semua Status Perangkat</option>
-          <option value="ONLINE" ${fOnline === "ONLINE" ? "selected" : ""}>Online</option>
-          <option value="OFFLINE" ${fOnline === "OFFLINE" ? "selected" : ""}>Offline</option>
-        </select>
-        <input type="text" id="mon-filter-search" value="${escapeHtml(state.filters.monSearch)}" placeholder="Cari nama murid..."
-          class="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <select id="mon-filter-class" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
+            <option value="ALL">Semua Kelas</option>
+            ${allowedClasses.map((c) => `<option value="${escapeHtml(c)}" ${fClass === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+          </select>
+          <select id="mon-filter-judul" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
+            <option value="ALL">Semua Asesmen Aktif</option>
+            ${classFilteredAsms.map((a) => `<option value="${a.id}" ${String(fJudul) === String(a.id) ? "selected" : ""}>${escapeHtml(getSubjectShortLabel(a.mata_pelajaran))} — ${escapeHtml(a.judul)}</option>`).join("")}
+          </select>
+          <select id="mon-filter-online" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
+            <option value="ALL" ${fOnline === "ALL" ? "selected" : ""}>Semua Status Perangkat</option>
+            <option value="ONLINE" ${fOnline === "ONLINE" ? "selected" : ""}>Online</option>
+            <option value="OFFLINE" ${fOnline === "OFFLINE" ? "selected" : ""}>Offline</option>
+          </select>
+          <input type="text" id="mon-filter-search" value="${escapeHtml(state.filters.monSearch)}" placeholder="Cari nama murid..."
+            class="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs" />
+        </div>
       </div>
 
       <div class="sapa-table-wrap">
