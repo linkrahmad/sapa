@@ -24,7 +24,7 @@ export function renderTeachersPage() {
 
   return `
     <div class="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="sapa-sticky-inner flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-lg font-bold text-slate-900">Manajemen Akun Guru</h2>
           <p class="text-xs sm:text-sm text-slate-500">Atur penugasan kelas ampuhan, mata pelajaran, dan pantau akun yang sedang aktif login.</p>
