@@ -136,7 +136,7 @@ export function renderLoginPage() {
               isStaff
                 ? `
               <form id="form-staff-login" class="space-y-4 sapa-tab-panel-enter">
-                <div class="p-3.5 rounded-2xl bg-blue-50/80 border border-blue-100 text-xs text-blue-900 leading-relaxed flex items-start gap-2.5">
+                <div class="p-3.5 rounded-2xl bg-blue-50/80 border border-blue-100 text-xs text-blue-900 leading-relaxed flex items-start gap-2.5 sapa-login-info-box">
                   <i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i>
                   <span>Sistem otomatis mengenali peran <strong class="font-semibold">Administrator</strong> atau <strong class="font-semibold">Guru</strong> berdasarkan akun Email / NIP yang Anda masukkan.</span>
                 </div>
