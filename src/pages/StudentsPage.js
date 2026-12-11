@@ -34,46 +34,48 @@ export function renderStudentsPage() {
 
   return `
     <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-5">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div>
-          <h2 class="text-lg font-bold text-slate-900">Data Murid &amp; Kartu TOKEN Ujian</h2>
-          <p class="text-xs sm:text-sm text-slate-500">Kelola biodata murid, foto, kode TOKEN akses ujian, status blokir, info perangkat, dan cetak kartu peserta.</p>
+      <div class="sapa-sticky-inner space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Data Murid &amp; Kartu TOKEN Ujian</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Kelola biodata murid, foto, kode TOKEN akses ujian, status blokir, info perangkat, dan cetak kartu peserta.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="btn-reset-token-class" class="min-h-[40px] px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold inline-flex items-center gap-1.5 transition">
+              <i data-lucide="key-round" class="w-4 h-4"></i>
+              <span>Reset Token Kelas</span>
+            </button>
+            <button type="button" id="btn-reset-token-all" class="min-h-[40px] px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-xs font-semibold inline-flex items-center gap-1.5 transition">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span>Reset Semua Token</span>
+            </button>
+            <button type="button" id="btn-open-print-student-list" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold inline-flex items-center gap-1.5 transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+              <span>Cetak Daftar Data Murid</span>
+            </button>
+            <button type="button" id="btn-open-print-cards" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold inline-flex items-center gap-1.5">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>Cetak / PDF Kartu</span>
+            </button>
+            <button type="button" id="btn-open-bulk-student" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span>Import Excel / Massal</span>
+            </button>
+            <button type="button" id="btn-open-add-student" class="min-h-[40px] px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span>Tambah Murid</span>
+            </button>
+          </div>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" id="btn-reset-token-class" class="min-h-[40px] px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold inline-flex items-center gap-1.5 transition">
-            <i data-lucide="key-round" class="w-4 h-4"></i>
-            <span>Reset Token Kelas</span>
-          </button>
-          <button type="button" id="btn-reset-token-all" class="min-h-[40px] px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-xs font-semibold inline-flex items-center gap-1.5 transition">
-            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-            <span>Reset Semua Token</span>
-          </button>
-          <button type="button" id="btn-open-print-student-list" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold inline-flex items-center gap-1.5 transition">
-            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-            <span>Cetak Daftar Data Murid</span>
-          </button>
-          <button type="button" id="btn-open-print-cards" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold inline-flex items-center gap-1.5">
-            <i data-lucide="printer" class="w-4 h-4"></i>
-            <span>Cetak / PDF Kartu</span>
-          </button>
-          <button type="button" id="btn-open-bulk-student" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5">
-            <i data-lucide="upload" class="w-4 h-4"></i>
-            <span>Import Excel / Massal</span>
-          </button>
-          <button type="button" id="btn-open-add-student" class="min-h-[40px] px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs">
-            <i data-lucide="user-plus" class="w-4 h-4"></i>
-            <span>Tambah Murid</span>
-          </button>
-        </div>
-      </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <select id="filter-student-class" class="min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-semibold">
-          <option value="ALL" ${clsFilter === "ALL" ? "selected" : ""}>Semua Kelas (${allowedClasses.length})</option>
-          ${allowedClasses.map((c) => `<option value="${escapeHtml(c)}" ${clsFilter === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
-        </select>
-        <input type="text" id="filter-student-search" value="${escapeHtml(state.filters.studentSearch)}" placeholder="Cari nama murid atau kode TOKEN..."
-          class="min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <select id="filter-student-class" class="min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-semibold">
+            <option value="ALL" ${clsFilter === "ALL" ? "selected" : ""}>Semua Kelas (${allowedClasses.length})</option>
+            ${allowedClasses.map((c) => `<option value="${escapeHtml(c)}" ${clsFilter === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+          </select>
+          <input type="text" id="filter-student-search" value="${escapeHtml(state.filters.studentSearch)}" placeholder="Cari nama murid atau kode TOKEN..."
+            class="min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+        </div>
       </div>
 
       <div class="sapa-table-wrap">
