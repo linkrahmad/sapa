@@ -601,7 +601,7 @@ export function renderStudentPortalPage() {
   const isFullscreenNow = typeof document !== "undefined" ? Boolean(document.fullscreenElement) : true;
 
   return `
-    <div id="sapa-portal-home" class="min-h-screen bg-[#f6f5f0] p-3 sm:p-5">
+    <div id="sapa-portal-home" class="min-h-screen bg-[#f6f5f0] p-3 sm:p-5 transition-colors duration-300">
       <div class="max-w-6xl mx-auto space-y-4 sapa-page-enter">
         <!-- HEADER PROFIL MURID (RINGKAS & LENGKAP) -->
         <header class="relative overflow-hidden rounded-2xl sapa-banner-aurora text-white p-4 sm:p-5 shadow-soft border border-blue-700/40">
@@ -822,7 +822,7 @@ function renderFocusExamScreen() {
   const tipe = String(q.tipe || "PG").toUpperCase();
 
   return `
-    <div class="min-h-screen bg-[#f6f5f0] flex flex-col">
+    <div class="min-h-screen bg-[#f6f5f0] flex flex-col sapa-page-enter transition-colors duration-300">
       <header class="sticky top-0 z-30 bg-[#0B192C] text-white px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shadow-md">
         <div class="min-w-0">
           <div class="text-[11px] text-blue-300 font-semibold truncate">${escapeHtml(ex.assessment.mata_pelajaran)}</div>
