@@ -17,6 +17,7 @@ import { renderMonitoringPage, renderMonitoringModals, bindMonitoringEvents } fr
 import { renderRekapPage, renderRekapModals, bindRekapEvents } from "./pages/RekapPage.js";
 import { renderSchoolSettingsPage, bindSchoolSettingsEvents } from "./pages/SchoolSettingsPage.js";
 import { renderPrintIdentityPage, bindPrintIdentityEvents } from "./pages/PrintIdentityPage.js";
+import { renderBackupRestorePage, renderBackupRestoreModals, bindBackupRestoreEvents } from "./pages/BackupRestorePage.js";
 import { renderAboutSapaPage } from "./pages/AboutSapaPage.js";
 import { renderStudentPortalPage, bindStudentPortalEvents } from "./pages/StudentPortalPage.js";
 import { renderCommonModals, bindCommonModalEvents } from "./components/CommonModals.js";
@@ -89,6 +90,11 @@ function renderApp() {
       case "print_identity":
         mainContent = renderPrintIdentityPage();
         break;
+      case "backup_restore":
+      case "backup_data":
+      case "restore_data":
+        mainContent = renderBackupRestorePage(routeId);
+        break;
       case "about":
         mainContent = renderAboutSapaPage();
         break;
@@ -107,6 +113,7 @@ function renderApp() {
       renderTeacherAdminModals() +
       renderMonitoringModals() +
       renderRekapModals() +
+      renderBackupRestoreModals() +
       renderDocumentPreviewModal();
 
     root.innerHTML = renderStaffShell(mainContent) + allModalsHtml;
@@ -161,6 +168,11 @@ function renderApp() {
         break;
       case "print_identity":
         bindPrintIdentityEvents();
+        break;
+      case "backup_restore":
+      case "backup_data":
+      case "restore_data":
+        bindBackupRestoreEvents();
         break;
     }
 

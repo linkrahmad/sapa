@@ -35,7 +35,19 @@ export const state = {
   expandedSidebarGroups: {
     assessments: true,
     rekap: true,
-    settings_group: false
+    settings_group: false,
+    backup_restore: false
+  },
+  backupRestore: {
+    selectedBackupModules: ["settings", "classes", "subjects", "teachers", "students", "attendance", "assessments", "results"],
+    restorePreview: null,
+    restoreError: "",
+    selectedRestoreModules: [],
+    restoreMode: "merge",
+    isBusy: false,
+    progressPct: 0,
+    progressLabel: "",
+    lastRestoreReport: null
   },
   mobileSidebarOpen: false,
   mobileMoreOpen: false,
@@ -142,6 +154,7 @@ export const state = {
 
   modals: {
     logoutConfirmModal: { open: false },
+    restoreConfirmModal: { open: false, phrase: "", agreed: false },
     onlineHistoryModal: { open: false },
     adminAccountConfirm: { open: false, action: "", targetId: "", targetName: "" },
     presentAllConfirmModal: { open: false, kelas: "", tanggal: "", totalStudents: 0, existingCount: 0, changedCount: 0 },

@@ -7,7 +7,7 @@ import { isAdminUser } from "../utils/permissions.js";
  * - Data Master & Akademik: Administrasi Guru, Data Kelas, Data Mata Pelajaran, Data Akun Guru, Data Murid & Kartu
  * - Kegiatan & Asesmen: Absensi Murid, Monitoring Asesmen, Bank Soal & Ujian (4 submenu)
  * - Evaluasi & Pelaporan: Rekap Nilai (6 submenu)
- * - Sistem & Pengaturan: Pengaturan (3 submenu), Tentang SAPA
+ * - Sistem & Pengaturan: Pengaturan (3 submenu), Backup dan Restore (2 submenu, Admin), Tentang SAPA
  */
 export function getNavItemsForProfile(profile) {
   const admin = isAdminUser(profile);
@@ -67,6 +67,22 @@ export function getNavItemsForProfile(profile) {
         ...(admin ? [{ id: "school_settings", label: "Identitas Sekolah" }] : [])
       ]
     },
+    ...(admin
+      ? [
+          {
+            id: "backup_restore",
+            group: "Sistem & Pengaturan",
+            label: "Backup dan Restore",
+            shortLabel: "Backup",
+            icon: "database",
+            primaryMobile: false,
+            children: [
+              { id: "backup_data", label: "Backup Data" },
+              { id: "restore_data", label: "Restore Data" }
+            ]
+          }
+        ]
+      : []),
     { id: "about", group: "Sistem & Pengaturan", label: "Tentang SAPA", shortLabel: "Tentang", icon: "info", primaryMobile: false }
   ];
 }
@@ -95,6 +111,9 @@ export function navigateTo(menuId) {
   } else if (menuId === "settings_group") {
     state.activeMenu = "kktp_settings";
     state.expandedSidebarGroups.settings_group = true;
+  } else if (menuId === "backup_restore") {
+    state.activeMenu = "backup_data";
+    state.expandedSidebarGroups.backup_restore = true;
   } else {
     state.activeMenu = menuId;
     if (menuId.startsWith("asm_")) {
@@ -106,6 +125,9 @@ export function navigateTo(menuId) {
     }
     if (["kktp_settings", "print_identity", "school_settings"].includes(menuId)) {
       state.expandedSidebarGroups.settings_group = true;
+    }
+    if (["backup_data", "restore_data"].includes(menuId)) {
+      state.expandedSidebarGroups.backup_restore = true;
     }
   }
   state.mobileSidebarOpen = false;
