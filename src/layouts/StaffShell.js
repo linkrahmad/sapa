@@ -218,7 +218,8 @@ export function renderStaffShell(mainContentHtml) {
 
                 const hasChildren = Array.isArray(item.children) && item.children.length > 0;
                 const isParentActive = activeParent.id === item.id;
-                const isExpanded = Boolean(state.expandedSidebarGroups?.[item.id]) || isParentActive;
+                const expState = state.expandedSidebarGroups?.[item.id];
+                const isExpanded = expState === undefined ? isParentActive : Boolean(expState);
 
                 if (!hasChildren) {
                   return `${groupHeader}
@@ -280,9 +281,9 @@ export function renderStaffShell(mainContentHtml) {
                         }"></i>
                         <span class="leading-snug text-left ${collapsed ? "lg:hidden" : ""}">${escapeHtml(item.label)}</span>
                       </span>
-                      <i data-lucide="${isExpanded ? "chevron-down" : "chevron-right"}" class="w-4 h-4 shrink-0 ${
+                      <i data-lucide="chevron-down" class="w-4 h-4 shrink-0 ${
                         isDark ? "text-blue-300/70" : "text-slate-400"
-                      } transition-transform duration-200 ${collapsed ? "lg:hidden" : ""}"></i>
+                      } transition-transform duration-200 ${isExpanded ? "rotate-0" : "-rotate-90"} ${collapsed ? "lg:hidden" : ""}"></i>
                       ${
                         collapsed
                           ? `<span class="hidden lg:block pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity fixed left-[84px] z-[100002] px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold shadow-lg border border-slate-700 whitespace-nowrap">
@@ -378,7 +379,7 @@ export function renderStaffShell(mainContentHtml) {
 
       <!-- KONTEN UTAMA -->
       <div class="flex-1 min-w-0 flex flex-col">
-        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200/90 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 transition-colors duration-300">
+        <header id="sapa-topbar" class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 transition-colors duration-300 shadow-2xs">
           <div class="flex items-center gap-3 min-w-0">
             <button type="button" id="btn-open-mobile-sidebar" aria-label="Buka Menu Navigasi" class="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-[#0B192C] text-white shadow-xs">
               <i data-lucide="menu" class="w-5 h-5"></i>
@@ -520,6 +521,19 @@ export function renderStaffShell(mainContentHtml) {
 }
 
 export function bindStaffShellEvents() {
+  const syncTopbarHeight = () => {
+    const rootEl = document.getElementById("sapa-root");
+    const topbarEl = document.getElementById("sapa-topbar");
+    if (rootEl && topbarEl) {
+      rootEl.style.setProperty("--sapa-topbar-h", `${topbarEl.offsetHeight}px`);
+    }
+  };
+  syncTopbarHeight();
+  requestAnimationFrame(syncTopbarHeight);
+  window.removeEventListener("resize", window.__sapaResizeTopbar);
+  window.__sapaResizeTopbar = syncTopbarHeight;
+  window.addEventListener("resize", syncTopbarHeight);
+
   document.querySelectorAll("[data-nav-menu]").forEach((btn) => {
     btn.addEventListener("click", () => navigateTo(btn.getAttribute("data-nav-menu")));
   });
@@ -542,6 +556,8 @@ export function bindStaffShellEvents() {
       const navItems = getNavItemsForProfile(state.session.profile);
       const { parent: activeParent } = resolveActiveNavInfo(navItems, state.activeMenu);
       const isCurrentlyInGroup = activeParent?.id === gid;
+      const expState = state.expandedSidebarGroups?.[gid];
+      const currentlyExpanded = expState === undefined ? isCurrentlyInGroup : Boolean(expState);
 
       if (!isCurrentlyInGroup) {
         state.expandedSidebarGroups[gid] = true;
@@ -549,8 +565,9 @@ export function bindStaffShellEvents() {
           navigateTo(firstChildId);
           return;
         }
+        triggerRender();
       } else {
-        state.expandedSidebarGroups[gid] = !state.expandedSidebarGroups[gid];
+        state.expandedSidebarGroups[gid] = !currentlyExpanded;
         triggerRender();
       }
     });
