@@ -136,38 +136,40 @@ function renderAssessmentPackageListPage() {
 
   return `
     <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-lg font-bold text-slate-900">Bank Soal &amp; Paket Asesmen</h2>
-          <p class="text-xs sm:text-sm text-slate-500">Buat, kelola, dan aktifkan paket asesmen beserta butir soalnya.</p>
+      <div class="sapa-sticky-inner space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Bank Soal &amp; Paket Asesmen</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Buat, kelola, dan aktifkan paket asesmen beserta butir soalnya.</p>
+          </div>
+          <button type="button" id="btn-open-add-assessment" class="min-h-[42px] px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 shadow-xs">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Buat Paket Asesmen</span>
+          </button>
         </div>
-        <button type="button" id="btn-open-add-assessment" class="min-h-[42px] px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 shadow-xs">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          <span>Buat Paket Asesmen</span>
-        </button>
-      </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <input type="text" id="filter-asm-search" value="${escapeHtml(state.filters.asmSearch)}" placeholder="Cari judul atau mapel..."
-          class="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
-        <select id="filter-asm-mapel" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
-          <option value="ALL">Semua Mapel</option>
-          ${allowedSubjects.map((m) => `<option value="${escapeHtml(m)}" ${fMapel === m ? "selected" : ""}>${escapeHtml(getSubjectShortLabel(m))}</option>`).join("")}
-        </select>
-        <select id="filter-asm-kelas" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
-          <option value="ALL">Semua Kelas</option>
-          ${allowedClasses.map((c) => `<option value="${escapeHtml(c)}" ${fKelas === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
-        </select>
-        <select id="filter-asm-status" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
-          <option value="ALL" ${fStatus === "ALL" ? "selected" : ""}>Semua Status</option>
-          <option value="ACTIVE" ${fStatus === "ACTIVE" ? "selected" : ""}>Aktif</option>
-          <option value="INACTIVE" ${fStatus === "INACTIVE" ? "selected" : ""}>Nonaktif</option>
-        </select>
-        <select id="filter-asm-sort" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
-          <option value="newest" ${fSort === "newest" ? "selected" : ""}>Terbaru</option>
-          <option value="oldest" ${fSort === "oldest" ? "selected" : ""}>Terlama</option>
-          <option value="title" ${fSort === "title" ? "selected" : ""}>Judul A-Z</option>
-        </select>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <input type="text" id="filter-asm-search" value="${escapeHtml(state.filters.asmSearch)}" placeholder="Cari judul atau mapel..."
+            class="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm" />
+          <select id="filter-asm-mapel" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
+            <option value="ALL">Semua Mapel</option>
+            ${allowedSubjects.map((m) => `<option value="${escapeHtml(m)}" ${fMapel === m ? "selected" : ""}>${escapeHtml(getSubjectShortLabel(m))}</option>`).join("")}
+          </select>
+          <select id="filter-asm-kelas" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
+            <option value="ALL">Semua Kelas</option>
+            ${allowedClasses.map((c) => `<option value="${escapeHtml(c)}" ${fKelas === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+          </select>
+          <select id="filter-asm-status" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
+            <option value="ALL" ${fStatus === "ALL" ? "selected" : ""}>Semua Status</option>
+            <option value="ACTIVE" ${fStatus === "ACTIVE" ? "selected" : ""}>Aktif</option>
+            <option value="INACTIVE" ${fStatus === "INACTIVE" ? "selected" : ""}>Nonaktif</option>
+          </select>
+          <select id="filter-asm-sort" class="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
+            <option value="newest" ${fSort === "newest" ? "selected" : ""}>Terbaru</option>
+            <option value="oldest" ${fSort === "oldest" ? "selected" : ""}>Terlama</option>
+            <option value="title" ${fSort === "title" ? "selected" : ""}>Judul A-Z</option>
+          </select>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -251,7 +253,7 @@ function renderAssessmentDetailWorkspacePage() {
 
   return `
     <div class="space-y-5">
-      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs space-y-4 sapa-sticky-subbar sapa-sticky-card">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
             <button type="button" id="btn-back-asm-list" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700">
@@ -350,12 +352,12 @@ function renderAssessmentDetailWorkspacePage() {
                         if (!hasStimText && !hasStimImg) return "";
                         return `<div class="p-3 rounded-xl bg-blue-50/60 border border-blue-100 text-xs text-slate-700 space-y-2">
                           <div class="font-bold text-blue-900">Stimulus / Bacaan:</div>
-                          ${hasStimText ? `<div class="prose prose-sm max-w-none">${q.stimulus_bacaan}</div>` : ""}
+                          ${hasStimText ? `<div class="prose prose-sm max-w-none sapa-stimulus-rich-text">${q.stimulus_bacaan}</div>` : ""}
                           ${hasStimImg ? `<img src="${escapeHtml(q.stimulus_img_url)}" class="max-h-40 rounded-lg border border-slate-200" />` : ""}
                         </div>`;
                       })()}
 
-                      <div class="text-sm text-slate-900 leading-relaxed">${q.pertanyaan || ""}</div>
+                      <div class="text-sm text-slate-900 leading-relaxed sapa-question-rich-text">${q.pertanyaan || ""}</div>
                       ${q.gambar_url ? `<img src="${escapeHtml(q.gambar_url)}" class="max-h-48 rounded-xl border border-slate-200" />` : ""}
 
                       ${
