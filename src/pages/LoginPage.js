@@ -33,10 +33,12 @@ export function renderLoginPage() {
       <div class="w-full max-w-[1140px] bg-white rounded-3xl shadow-soft border border-slate-200/90 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
 
         <!-- PANEL KIRI: IDENTITAS APLIKASI & ILUSTRASI -->
-        <div class="lg:col-span-6 bg-gradient-to-br from-[#0B192C] via-blue-950 to-indigo-950 text-white p-6 sm:p-8 flex flex-col justify-between gap-5 relative overflow-hidden">
+        <div class="lg:col-span-6 bg-gradient-to-br from-[#0B192C] via-blue-950 to-indigo-950 text-white p-6 sm:p-8 flex flex-col justify-between gap-5 relative overflow-hidden sapa-login-panel-left">
+          <div class="sapa-aurora-orb sapa-aurora-orb-1 pointer-events-none"></div>
+          <div class="sapa-aurora-orb sapa-aurora-orb-2 pointer-events-none"></div>
           <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#93C5FD 1px, transparent 1px); background-size: 20px 20px;"></div>
 
-          <div class="relative z-10 flex items-center justify-between gap-3">
+          <div class="relative z-10 flex items-center justify-between gap-3 sapa-stagger-1">
             <div class="flex items-center gap-3.5 min-w-0">
               ${renderSapaLogoBadge("w-12 h-12 sm:w-14 sm:h-14")}
               <div class="min-w-0">
@@ -52,11 +54,11 @@ export function renderLoginPage() {
           </div>
 
           <div class="relative z-10 space-y-4 my-auto">
-            <div class="w-full px-2">
+            <div class="w-full px-2 sapa-stagger-2">
               ${renderLoginHeroIllustrationSvg()}
             </div>
 
-            <div class="text-center lg:text-left space-y-1.5">
+            <div class="text-center lg:text-left space-y-1.5 sapa-stagger-2">
               <h2 class="text-lg sm:text-xl font-bold text-white leading-snug">
                 Kelola Pembelajaran, Optimalkan Asesmen, Pantau Capaian.
               </h2>
@@ -65,7 +67,7 @@ export function renderLoginPage() {
               </p>
             </div>
 
-            <div class="grid grid-cols-3 gap-2.5 pt-1">
+            <div class="grid grid-cols-3 gap-2.5 pt-1 sapa-stagger-3">
               <div class="p-3 rounded-2xl bg-white/10 border border-white/15 text-center">
                 <div class="text-amber-300 font-bold text-xs sm:text-sm">CBT Fokus</div>
                 <div class="text-xs text-blue-100 mt-0.5">Full Screen</div>
@@ -88,7 +90,7 @@ export function renderLoginPage() {
         </div>
 
         <!-- PANEL KANAN: FORMULIR AUTENTIKASI PENGGUNA -->
-        <div class="lg:col-span-6 bg-white p-6 sm:p-8 lg:p-10 flex flex-col justify-center">
+        <div class="lg:col-span-6 bg-white p-6 sm:p-8 lg:p-10 flex flex-col justify-center sapa-login-panel-right">
           <div class="w-full max-w-md mx-auto space-y-6">
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-2">
@@ -133,7 +135,7 @@ export function renderLoginPage() {
             ${
               isStaff
                 ? `
-              <form id="form-staff-login" class="space-y-4">
+              <form id="form-staff-login" class="space-y-4 sapa-tab-panel-enter">
                 <div class="p-3.5 rounded-2xl bg-blue-50/80 border border-blue-100 text-xs text-blue-900 leading-relaxed flex items-start gap-2.5">
                   <i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i>
                   <span>Sistem otomatis mengenali peran <strong class="font-semibold">Administrator</strong> atau <strong class="font-semibold">Guru</strong> berdasarkan akun Email / NIP yang Anda masukkan.</span>
@@ -182,7 +184,7 @@ export function renderLoginPage() {
               </form>
             `
                 : `
-              <form id="form-student-login" class="space-y-4">
+              <form id="form-student-login" class="space-y-4 sapa-tab-panel-enter">
                 <div class="p-3.5 rounded-2xl bg-emerald-50/90 border border-emerald-100 text-xs text-emerald-900 leading-relaxed flex items-start gap-2.5">
                   <i data-lucide="key-round" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
                   <span>Masukkan <strong class="font-semibold">Kode TOKEN</strong> yang tertera pada kartu peserta asesmen atau yang dibagikan oleh wali kelas Anda.</span>
