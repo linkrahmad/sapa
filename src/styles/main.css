@@ -368,19 +368,28 @@ button:not(:disabled):active,
   animation: sapaModalPop 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Warm light surface refinement */
-body:not(.sapa-dark) #sapa-root {
-  background-color: #f6f5f0;
+/* Light mode soft canvas (#F8FAFC / #F1F5F9) & smooth theme transition */
+#sapa-root,
+.bg-white,
+.sapa-table-wrap,
+.sapa-kpi-card,
+.sapa-quick-card {
+  transition: background-color 300ms ease, color 300ms ease, border-color 300ms ease, box-shadow 220ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Soft Charcoal / Slate Dark Mode (nyaman di mata, kontras terjaga) */
+body:not(.sapa-dark) #sapa-root,
+body:not(.sapa-dark) .bg-\[\#f6f5f0\] {
+  background-color: #f8fafc !important;
+}
+
+/* Dark mode refined canvas (#090D16 / #0F172A) & deep slate surfaces */
 body.sapa-dark {
   color-scheme: dark;
 }
 
 body.sapa-dark #sapa-root,
 body.sapa-dark .bg-\[\#f6f5f0\] {
-  background-color: #111827 !important;
+  background-color: #090d16 !important;
   color: #f1f5f9;
 }
 
@@ -616,47 +625,67 @@ body.sapa-dark .doc-paper-sheet * {
   .sapa-stagger-1,
   .sapa-stagger-2,
   .sapa-stagger-3,
-  /* === MONITORING PROGRES WARNA & DASHBOARD KARTU MODERN (LIGHT & DARK) === */
-body.sapa-dark .sapa-mon-correct { color: #34d399 !important; }
-body.sapa-dark .sapa-mon-wrong { color: #fb7185 !important; }
-body.sapa-dark .sapa-mon-unanswered { color: #60a5fa !important; }
-body.sapa-dark .sapa-mon-total { color: #f8fafc !important; }
-
-.sapa-kpi-indigo { background: linear-gradient(135deg, #ffffff 0%, #eef2ff 100%); border-color: rgba(165, 180, 252, 0.7); }
-.sapa-kpi-cyan { background: linear-gradient(135deg, #ffffff 0%, #ecfeff 100%); border-color: rgba(165, 243, 252, 0.8); }
-.sapa-kpi-violet { background: linear-gradient(135deg, #ffffff 0%, #f5f3ff 100%); border-color: rgba(221, 214, 254, 0.8); }
-.sapa-kpi-emerald { background: linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%); border-color: rgba(167, 243, 208, 0.8); }
-.sapa-kpi-amber { background: linear-gradient(135deg, #ffffff 0%, #fffbeb 100%); border-color: rgba(253, 230, 138, 0.8); }
-.sapa-kpi-sky { background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%); border-color: rgba(186, 230, 253, 0.8); }
-
-body.sapa-dark .sapa-kpi-indigo { background: linear-gradient(135deg, #1a2334 0%, rgba(79, 70, 229, 0.22) 100%) !important; border-color: rgba(129, 140, 248, 0.35) !important; }
-body.sapa-dark .sapa-kpi-cyan { background: linear-gradient(135deg, #1a2334 0%, rgba(8, 145, 178, 0.22) 100%) !important; border-color: rgba(34, 211, 238, 0.35) !important; }
-body.sapa-dark .sapa-kpi-violet { background: linear-gradient(135deg, #1a2334 0%, rgba(124, 58, 237, 0.22) 100%) !important; border-color: rgba(167, 139, 250, 0.35) !important; }
-body.sapa-dark .sapa-kpi-emerald { background: linear-gradient(135deg, #1a2334 0%, rgba(5, 150, 105, 0.22) 100%) !important; border-color: rgba(52, 211, 153, 0.35) !important; }
-body.sapa-dark .sapa-kpi-amber { background: linear-gradient(135deg, #1a2334 0%, rgba(217, 119, 6, 0.22) 100%) !important; border-color: rgba(251, 191, 36, 0.35) !important; }
-body.sapa-dark .sapa-kpi-sky { background: linear-gradient(135deg, #1a2334 0%, rgba(2, 132, 199, 0.22) 100%) !important; border-color: rgba(56, 189, 248, 0.35) !important; }
-
-body.sapa-dark .sapa-kpi-indigo .sapa-kpi-num { color: #a5b4fc !important; }
-body.sapa-dark .sapa-kpi-cyan .sapa-kpi-num { color: #67e8f9 !important; }
-body.sapa-dark .sapa-kpi-violet .sapa-kpi-num { color: #c4b5fd !important; }
-body.sapa-dark .sapa-kpi-emerald .sapa-kpi-num { color: #6ee7b7 !important; }
-body.sapa-dark .sapa-kpi-amber .sapa-kpi-num { color: #fcd34d !important; }
-body.sapa-dark .sapa-kpi-sky .sapa-kpi-num { color: #7dd3fc !important; }
-
-.sapa-quick-indigo { background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%); border-color: rgba(199, 210, 254, 0.9); }
-.sapa-quick-sky { background: linear-gradient(135deg, #f8fafc 0%, #e0f2fe 100%); border-color: rgba(186, 230, 253, 0.9); }
-.sapa-quick-amber { background: linear-gradient(135deg, #f8fafc 0%, #fef3c7 100%); border-color: rgba(253, 230, 138, 0.9); }
-.sapa-quick-emerald { background: linear-gradient(135deg, #f8fafc 0%, #d1fae5 100%); border-color: rgba(167, 243, 208, 0.9); }
-.sapa-quick-card:hover { transform: translateY(-2px); box-shadow: 0 10px 22px -12px rgba(15, 23, 42, 0.2); }
-
-body.sapa-dark .sapa-quick-indigo { background: linear-gradient(135deg, #1f293d 0%, rgba(79, 70, 229, 0.22) 100%) !important; border-color: rgba(129, 140, 248, 0.35) !important; }
-body.sapa-dark .sapa-quick-sky { background: linear-gradient(135deg, #1f293d 0%, rgba(2, 132, 199, 0.22) 100%) !important; border-color: rgba(56, 189, 248, 0.35) !important; }
-body.sapa-dark .sapa-quick-amber { background: linear-gradient(135deg, #1f293d 0%, rgba(217, 119, 6, 0.22) 100%) !important; border-color: rgba(251, 191, 36, 0.35) !important; }
-body.sapa-dark .sapa-quick-emerald { background: linear-gradient(135deg, #1f293d 0%, rgba(5, 150, 105, 0.22) 100%) !important; border-color: rgba(52, 211, 153, 0.35) !important; }
-
-.sapa-status-shimmer::after {
+  .sapa-login-panel-left,
+  .sapa-login-panel-right,
+  .sapa-tab-panel-enter,
+  .sapa-bento-stagger > *,
+  .sapa-status-shimmer::after {
     animation: none !important;
+    transition: none !important;
+    transform: none !important;
   }
+}
+
+/* === LOGIN ENTRANCE, TAB SWITCH, BENTO STAGGER & CHART MOTION === */
+@keyframes sapaSlideInLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sapaSlideInRight {
+  from {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.sapa-login-panel-left {
+  animation: sapaSlideInLeft 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sapa-login-panel-right {
+  animation: sapaSlideInRight 480ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
+}
+
+.sapa-tab-panel-enter {
+  animation: sapaStaggerFadeUp 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sapa-bento-stagger > * {
+  animation: sapaStaggerFadeUp 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sapa-bento-stagger > *:nth-child(1) { animation-delay: 20ms; }
+.sapa-bento-stagger > *:nth-child(2) { animation-delay: 65ms; }
+.sapa-bento-stagger > *:nth-child(3) { animation-delay: 110ms; }
+.sapa-bento-stagger > *:nth-child(4) { animation-delay: 155ms; }
+.sapa-bento-stagger > *:nth-child(5) { animation-delay: 200ms; }
+.sapa-bento-stagger > *:nth-child(6) { animation-delay: 245ms; }
+
+.sapa-chart-bar {
+  transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1), height 600ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms ease;
+}
+.sapa-chart-bar:hover {
+  filter: brightness(1.08);
 }
 
 /* === DASHBOARD WELCOME BANNER AURORA, STAGGER ENTRANCE & SHIMMER === */
