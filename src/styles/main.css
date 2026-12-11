@@ -460,12 +460,46 @@ body.sapa-dark .border-slate-100 {
 
 body.sapa-dark .bg-blue-50,
 body.sapa-dark .bg-blue-50\/90,
+body.sapa-dark .bg-blue-50\/80,
 body.sapa-dark .bg-blue-50\/70,
 body.sapa-dark .bg-blue-50\/60,
 body.sapa-dark .bg-indigo-50,
 body.sapa-dark .bg-sky-50 {
-  background-color: rgba(59, 130, 246, 0.16) !important;
-  color: #bfdbfe !important;
+  background-color: rgba(30, 58, 138, 0.35) !important;
+  color: #dbeafe !important;
+}
+
+body.sapa-dark .border-blue-100,
+body.sapa-dark .border-blue-200\/90,
+body.sapa-dark .border-blue-200\/80,
+body.sapa-dark .border-blue-200\/70,
+body.sapa-dark .border-blue-200\/60 {
+  border-color: rgba(96, 165, 250, 0.35) !important;
+}
+
+body.sapa-dark .bg-emerald-50\/90,
+body.sapa-dark .bg-emerald-50\/60,
+body.sapa-dark .bg-emerald-50,
+body.sapa-dark .bg-emerald-100 {
+  background-color: rgba(6, 78, 59, 0.38) !important;
+}
+
+body.sapa-dark .border-emerald-100,
+body.sapa-dark .border-emerald-200,
+body.sapa-dark .border-emerald-200\/80 {
+  border-color: rgba(52, 211, 153, 0.35) !important;
+}
+
+body.sapa-dark .sapa-question-rich-text,
+body.sapa-dark .sapa-question-rich-text * {
+  color: #f8fafc !important;
+  background-color: transparent !important;
+}
+
+body.sapa-dark .sapa-stimulus-rich-text,
+body.sapa-dark .sapa-stimulus-rich-text * {
+  color: #e2e8f0 !important;
+  background-color: transparent !important;
 }
 
 body.sapa-dark .text-indigo-800,
@@ -686,6 +720,53 @@ body.sapa-dark .doc-paper-sheet * {
 }
 .sapa-chart-bar:hover {
   filter: brightness(1.08);
+}
+
+/* === STICKY PAGE SUB-HEADER & ACTION/FILTER BARS === */
+.sapa-sticky-card {
+  background-color: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+}
+
+body.sapa-dark .sapa-sticky-card {
+  background-color: rgba(26, 35, 52, 0.96) !important;
+}
+
+.sapa-sticky-inner {
+  background-color: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid #e2e8f0;
+  margin: -1.25rem -1.25rem 0 -1.25rem;
+  padding: 1rem 1.25rem;
+  border-top-left-radius: 1rem;
+  border-top-right-radius: 1rem;
+}
+
+@media (min-width: 640px) {
+  .sapa-sticky-subbar,
+  .sapa-sticky-inner {
+    position: sticky;
+    top: var(--sapa-topbar-h, 65px);
+    z-index: 20;
+  }
+
+  .sapa-sticky-card {
+    box-shadow: 0 10px 24px -14px rgba(15, 23, 42, 0.16);
+  }
+
+  body.sapa-dark .sapa-sticky-card {
+    box-shadow: 0 12px 26px -14px rgba(2, 6, 23, 0.65);
+  }
+
+  .sapa-sticky-inner {
+    margin: -1.5rem -1.5rem 0 -1.5rem;
+    padding: 1.15rem 1.5rem;
+  }
+}
+
+body.sapa-dark .sapa-sticky-inner {
+  background-color: rgba(26, 35, 52, 0.96) !important;
+  border-bottom-color: #303f5b !important;
 }
 
 /* === DASHBOARD WELCOME BANNER AURORA, STAGGER ENTRANCE & SHIMMER === */
