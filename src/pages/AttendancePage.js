@@ -122,7 +122,7 @@ export function renderAttendancePage() {
 
   return `
     <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="sapa-sticky-inner flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-lg font-bold text-slate-900">Absensi &amp; Rekap Kehadiran Murid</h2>
           <p class="text-xs sm:text-sm text-slate-500">Catat kehadiran harian (termasuk keterangan Sakit/Izin), pantau riwayat, dan cetak laporan.</p>
