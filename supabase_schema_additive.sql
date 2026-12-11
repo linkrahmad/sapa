@@ -160,7 +160,23 @@ CREATE TABLE IF NOT EXISTS public.student_manual_scores (
   UNIQUE (student_id, kelas, mata_pelajaran, semester, tahun_pelajaran)
 );
 
+CREATE TABLE IF NOT EXISTS public.backup_restore_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  action_type TEXT NOT NULL DEFAULT 'BACKUP',
+  mode TEXT DEFAULT 'full',
+  file_name TEXT DEFAULT '',
+  modules_json JSONB DEFAULT '[]'::jsonb,
+  record_counts_json JSONB DEFAULT '{}'::jsonb,
+  checksum TEXT DEFAULT '',
+  performed_by TEXT DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'Berhasil',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- 2. Perluasan kolom aditif (aman bila tabel sudah ada dari versi sebelumnya)
+ALTER TABLE public.classes
+  ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
+
 ALTER TABLE public.subjects
   ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
 
@@ -181,10 +197,18 @@ ALTER TABLE public.attendance
 
 ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS mapel_ampuhan JSONB DEFAULT '[]'::jsonb,
-  ADD COLUMN IF NOT EXISTS print_identity_json JSONB;
+  ADD COLUMN IF NOT EXISTS print_identity_json JSONB,
+  ADD COLUMN IF NOT EXISTS foto_url TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS tempat_tanggal_lahir TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS jenis_kelamin TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS pendidikan TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS no_hp TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS alamat TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS deskripsi TEXT DEFAULT '';
 
 ALTER TABLE public.students
-  ADD COLUMN IF NOT EXISTS foto_url TEXT DEFAULT '';
+  ADD COLUMN IF NOT EXISTS foto_url TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
 
 ALTER TABLE public.questions
   ADD COLUMN IF NOT EXISTS stimulus_bacaan TEXT DEFAULT '',
@@ -258,7 +282,8 @@ BEGIN
     'attendance',
     'school_settings',
     'teacher_administrations',
-    'student_manual_scores'
+    'student_manual_scores',
+    'backup_restore_logs'
   ]
   LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY;', tbl);
@@ -294,3 +319,6 @@ BEGIN
       WITH CHECK (bucket_id = 'question-images');
   END IF;
 END $$;
+
+-- 7. Reload PostgREST schema cache agar kolom baru langsung terbaca API
+NOTIFY pgrst, 'reload schema';
