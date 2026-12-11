@@ -138,7 +138,7 @@ export function renderStaffShell(mainContentHtml) {
   const isDark = state.theme === "dark";
 
   return `
-    <div class="min-h-screen flex ${isDark ? "bg-[#111827]" : "bg-[#f6f5f0]"}">
+    <div class="min-h-screen flex transition-colors duration-300 ${isDark ? "bg-[#090d16]" : "bg-[#f8fafc]"}">
       ${
         state.mobileSidebarOpen
           ? `<div id="mobile-sidebar-backdrop" class="fixed inset-0 z-40 bg-slate-950/65 backdrop-blur-xs lg:hidden"></div>`
@@ -378,7 +378,7 @@ export function renderStaffShell(mainContentHtml) {
 
       <!-- KONTEN UTAMA -->
       <div class="flex-1 min-w-0 flex flex-col">
-        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200/90 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200/90 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 transition-colors duration-300">
           <div class="flex items-center gap-3 min-w-0">
             <button type="button" id="btn-open-mobile-sidebar" aria-label="Buka Menu Navigasi" class="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-[#0B192C] text-white shadow-xs">
               <i data-lucide="menu" class="w-5 h-5"></i>
@@ -414,7 +414,7 @@ export function renderStaffShell(mainContentHtml) {
           ${mainContentHtml}
         </main>
 
-        <footer class="hidden lg:block px-6 py-3 text-center text-[11px] text-slate-500 border-t border-slate-200/70 bg-white/60">
+        <footer class="hidden lg:block px-6 py-3 text-center text-[11px] text-slate-500 border-t border-slate-200/70 bg-white/60 transition-colors duration-300">
           ${escapeHtml(COPYRIGHT_TEXT)}
         </footer>
       </div>
