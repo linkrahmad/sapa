@@ -4,10 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0B192C" />
+  <meta name="description" content="SAPA — Sistem Administrasi Pembelajaran, Asesmen CBT, Rekap Nilai Kurikulum Merdeka, serta Backup & Restore Data Sekolah." />
   <title>SAPA — Sistem Administrasi Pembelajaran &amp; Asesmen</title>
 
   <!-- PWA Manifest Data URI -->
-  <link rel="manifest" href='data:application/manifest+json,{"name":"SAPA — Sistem Administrasi Pembelajaran & Asesmen","short_name":"SAPA","start_url":".","display":"standalone","background_color":"#f1f5f9","theme_color":"#0B192C","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%230B192C%27/%3E%3Ctext x=%2750%25%27 y=%2755%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27Inter,sans-serif%27 font-weight=%27800%27 font-size=%2728%27%3ES%3C/text%3E%3C/svg%3E","sizes":"192x192","type":"image/svg+xml"}]}' />
+  <link rel="manifest" href='data:application/manifest+json,{"name":"SAPA — Sistem Administrasi Pembelajaran & Asesmen","short_name":"SAPA","start_url":".","display":"standalone","background_color":"#f8fafc","theme_color":"#0B192C","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%230B192C%27/%3E%3Ctext x=%2750%25%27 y=%2755%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27Inter,sans-serif%27 font-weight=%27800%27 font-size=%2728%27%3ESP%3C/text%3E%3C/svg%3E","sizes":"192x192","type":"image/svg+xml"}]}' />
 
   <!-- Font Utama Tunggal: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,6 +19,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
+      darkMode: "class",
       theme: {
         extend: {
           fontFamily: {
@@ -46,14 +48,21 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 
   <!-- Styles Utama -->
-  <link rel="stylesheet" href="./src/styles/main.css" />
+  <link rel="stylesheet" href="./src/styles/main.css?v=20261211" />
 </head>
 <body class="sapa-fullpage-active bg-slate-100 text-slate-900 antialiased">
+  <script>
+    try {
+      if (localStorage.getItem("sapa_theme_v1") === "dark") {
+        document.body.classList.add("sapa-dark");
+      }
+    } catch (_) {}
+  </script>
   <div id="sapa-root">
     <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:Inter,sans-serif;">
-      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:24px 28px;max-width:440px;width:100%;text-align:center;box-shadow:0 10px 30px rgba(15,23,42,0.08);">
+      <div id="sapa-boot-card" style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:24px 28px;max-width:440px;width:100%;text-align:center;box-shadow:0 10px 30px rgba(15,23,42,0.08);">
         <div style="font-weight:800;font-size:18px;color:#0B192C;">Memuat Aplikasi SAPA...</div>
-        <div id="sapa-boot-status" style="font-size:13px;color:#64748b;margin-top:8px;">Menghubungkan modul antarmuka dan database.</div>
+        <div id="sapa-boot-status" style="font-size:13px;color:#64748b;margin-top:8px;">Menghubungkan modul antarmuka, sinkronisasi cloud, serta fitur Backup &amp; Restore.</div>
       </div>
     </div>
   </div>
@@ -61,6 +70,16 @@
   <div id="sapa-toast-container" class="fixed bottom-20 lg:bottom-4 right-4 z-[100010] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
   <script>
+    try {
+      if (localStorage.getItem("sapa_theme_v1") === "dark") {
+        var bootCard = document.getElementById("sapa-boot-card");
+        if (bootCard) {
+          bootCard.style.background = "#1a2334";
+          bootCard.style.borderColor = "#303f5b";
+          bootCard.firstElementChild.style.color = "#f8fafc";
+        }
+      }
+    } catch (_) {}
     window.__sapaShowBootError = function (msg) {
       var el = document.getElementById("sapa-boot-status");
       if (el) {
@@ -79,6 +98,6 @@
       }
     });
   </script>
-  <script type="module" src="./src/main.js" onerror="window.__sapaShowBootError('File <b>./src/main.js</b> tidak ditemukan (404). Pastikan seluruh folder <b>src/</b> ikut di-upload ke GitHub bersama <b>index.html</b>.')"></script>
+  <script type="module" src="./src/main.js?v=20261211" onerror="window.__sapaShowBootError('File <b>./src/main.js</b> tidak ditemukan (404). Pastikan seluruh folder <b>src/</b> ikut di-upload ke GitHub bersama <b>index.html</b>.')"></script>
 </body>
 </html>
