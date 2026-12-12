@@ -188,6 +188,18 @@ function renderApp() {
   }
 }
 
+function dismissSplashScreen() {
+  const splash = document.getElementById("sapa-splash");
+  if (!splash || splash.dataset.dismissed === "1") return;
+  splash.dataset.dismissed = "1";
+  splash.classList.add("sapa-splash-hiding");
+  setTimeout(() => {
+    try {
+      splash.remove();
+    } catch (_) {}
+  }, 380);
+}
+
 async function bootstrapApp() {
   registerDynamicServiceWorker();
   setRenderCallback(renderApp);
@@ -195,6 +207,7 @@ async function bootstrapApp() {
   if (!restored) {
     renderApp();
   }
+  requestAnimationFrame(() => dismissSplashScreen());
 }
 
 bootstrapApp();
