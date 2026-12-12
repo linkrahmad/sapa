@@ -38,7 +38,7 @@ body {
 }
 
 @media screen {
-  body.sapa-fullpage-active > *:not(#sapa-root):not(#sapa-print-area):not(#sapa-toast-container) {
+  body.sapa-fullpage-active > *:not(#sapa-root):not(#sapa-splash):not(#sapa-print-area):not(#sapa-toast-container) {
     display: none !important;
     visibility: hidden !important;
     opacity: 0 !important;
