@@ -1,7 +1,26 @@
 import { COPYRIGHT_TEXT } from "../lib/config.js";
+import { getSupabaseClient } from "../lib/supabase.js";
 import { state, triggerRender } from "../state/store.js";
-import { escapeHtml, renderSapaLogoBadge } from "../utils/formatters.js";
+import { escapeHtml, renderSapaLogoBadge, showToast } from "../utils/formatters.js";
 import { handleStaffLogin, handleStudentLogin } from "../services/authService.js";
+
+function isLoginConnected() {
+  const browserOnline = typeof navigator === "undefined" ? true : navigator.onLine;
+  return browserOnline && state.isOnline && state.serverConnected;
+}
+
+function updateLoginConnectionDOM() {
+  const el = document.getElementById("sapa-login-conn-indicator");
+  if (!el) return;
+  const connected = isLoginConnected();
+  el.className = `inline-flex items-center gap-1.5 text-xs font-semibold transition-colors ${
+    connected ? "text-emerald-600" : "text-red-600"
+  }`;
+  el.innerHTML = `
+    <span class="w-2 h-2 rounded-full ${connected ? "bg-emerald-500" : "bg-red-500 animate-pulse"}"></span>
+    <span>${connected ? "Terhubung" : "Tidak Terhubung"}</span>
+  `;
+}
 
 function renderLoginHeroIllustrationSvg() {
   return `
@@ -18,7 +37,7 @@ function renderLoginHeroIllustrationSvg() {
       <rect x="158" y="124" width="84" height="22" rx="8" fill="#10B981"/>
       <rect x="288" y="38" width="124" height="66" rx="14" fill="rgba(16,185,129,0.16)" stroke="#34D399" stroke-width="1.5"/>
       <text x="304" y="66" fill="#A7F3D0" font-size="11" font-weight="700">KETUNTASAN KKTP</text>
-      <text x="304" y="90" fill="#FFFFFF" font-size="22" font-weight="800">94.8%</text>
+      <text x="304" y="90" fill="#FFFFFF" font-size="22" font-weight="800">100%</text>
       <rect x="288" y="116" width="124" height="66" rx="14" fill="rgba(59,130,246,0.18)" stroke="#60A5FA" stroke-width="1.5"/>
       <text x="304" y="144" fill="#BFDBFE" font-size="11" font-weight="700">CBT FOKUS</text>
       <text x="304" y="168" fill="#FFFFFF" font-size="18" font-weight="800">AKTIF</text>
@@ -97,10 +116,17 @@ export function renderLoginPage() {
                 <span class="sapa-badge-nowrap px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold tracking-wide">
                   Autentikasi Pengguna
                 </span>
-                <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600">
-                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                  <span>Terhubung</span>
-                </span>
+                ${(() => {
+                  const connected = isLoginConnected();
+                  return `
+                    <span id="sapa-login-conn-indicator" class="inline-flex items-center gap-1.5 text-xs font-semibold transition-colors ${
+                      connected ? "text-emerald-600" : "text-red-600"
+                    }">
+                      <span class="w-2 h-2 rounded-full ${connected ? "bg-emerald-500" : "bg-red-500 animate-pulse"}"></span>
+                      <span>${connected ? "Terhubung" : "Tidak Terhubung"}</span>
+                    </span>
+                  `;
+                })()}
               </div>
               <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight pt-1">
                 Masuk ke Aplikasi SAPA
@@ -171,6 +197,17 @@ export function renderLoginPage() {
                       <i data-lucide="${state.showStaffPassword ? "eye-off" : "eye"}" class="w-4 h-4"></i>
                     </button>
                   </div>
+                  <div class="flex justify-end pt-1.5">
+                    <button type="button" id="btn-forgot-password"
+                      class="text-xs font-semibold text-[#2563EB] hover:text-blue-800 hover:underline transition cursor-pointer">
+                      Lupa Password?
+                    </button>
+                  </div>
+                </div>
+
+                <div id="sapa-forgot-pw-banner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium leading-relaxed items-start gap-2">
+                  <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                  <span>Lupa kata sandi? Harap hubungi Admin untuk melakukan reset password akun Anda</span>
                 </div>
 
                 <button type="submit" ${state.loading ? "disabled" : ""}
@@ -224,6 +261,53 @@ export function renderLoginPage() {
 }
 
 export function bindLoginEvents() {
+  const probeServerConnectivity = async () => {
+    const browserOnline = typeof navigator === "undefined" ? true : navigator.onLine;
+    state.isOnline = browserOnline;
+    if (!browserOnline) {
+      state.serverConnected = false;
+      updateLoginConnectionDOM();
+      return;
+    }
+    try {
+      const supabaseClient = getSupabaseClient();
+      if (supabaseClient) {
+        const { error } = await supabaseClient.from("classes").select("id").limit(1);
+        state.serverConnected = !error || !/fetch|network|offline|timeout/i.test(String(error?.message || ""));
+      } else {
+        state.serverConnected = false;
+      }
+    } catch (_) {
+      state.serverConnected = false;
+    }
+    updateLoginConnectionDOM();
+  };
+
+  window.removeEventListener("online", window.__sapaLoginOnlineHandler);
+  window.removeEventListener("offline", window.__sapaLoginOfflineHandler);
+  window.__sapaLoginOnlineHandler = () => {
+    state.isOnline = true;
+    probeServerConnectivity();
+  };
+  window.__sapaLoginOfflineHandler = () => {
+    state.isOnline = false;
+    state.serverConnected = false;
+    updateLoginConnectionDOM();
+  };
+  window.addEventListener("online", window.__sapaLoginOnlineHandler);
+  window.addEventListener("offline", window.__sapaLoginOfflineHandler);
+  probeServerConnectivity();
+
+  document.getElementById("btn-forgot-password")?.addEventListener("click", () => {
+    const msg = "Lupa kata sandi? Harap hubungi Admin untuk melakukan reset password akun Anda";
+    showToast(msg, "warning");
+    const banner = document.getElementById("sapa-forgot-pw-banner");
+    if (banner) {
+      banner.classList.remove("hidden");
+      banner.classList.add("flex");
+    }
+  });
+
   document.getElementById("tab-login-staff")?.addEventListener("click", () => {
     state.loginTab = "staff";
     triggerRender();
